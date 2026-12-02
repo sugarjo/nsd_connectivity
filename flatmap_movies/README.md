@@ -10,7 +10,7 @@ Values are signed net GC: for an ROI pair `A-B`, positive = net A→B, negative 
 |---|---|
 | `gc_hybrid_qc_netflow.mp4` | Condition-specific: three panels, New – Recent – Old |
 | `gc_pooled_spline_netflow.mp4` | Stage-independent: one panel, stages combined |
-| `gc_new_vs_seen_before_3panel.mp4` | Three panels: New \| seen before = (Old + Recent)/2 \| New − seen before. Same hybrid rules in every panel |
+| `gc_new_vs_seen_before_3panel.mp4` | Three panels: New \| seen before = (Old + Recent)/2 \| New − seen before. Same hybrid rules in every panel; in the contrast panel, significance windows whose peak \|estimate/SE\| is at t = 0 or t = 1.0 (last predicted time point) are also removed |
 | `gc_new_vs_familiar_netflow.mp4` | Contrast New − (Old + Recent)/2: one panel; arrow A→B = net A→B GC larger for new images |
 | `gc_new_vs_familiar_direction.mp4` | Same connections, drawn in the familiar flow direction: red = strengthened for New, blue = weakened, grey dashed = familiar direction unclear (\|t\| < 1). Region glyph: left = output change, right = input change |
 | `region_timeline_new_vs_familiar_direction.png` | Region × time: output change (as familiar sender) and input change (as familiar receiver) for New vs familiar |

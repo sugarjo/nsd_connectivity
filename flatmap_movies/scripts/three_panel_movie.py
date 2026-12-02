@@ -1,7 +1,8 @@
 """Three-panel movie: New | Familiar = (Old + Recent)/2 | New - familiar.
 
 Arrow selection (spline): simultaneous band excludes 0, sign agrees with the raw mean, and >= 3
-consecutive such time points.
+consecutive such time points. Contrast panel only: significance windows whose peak |estimate/SE| is at
+t = 0 or at the last available time point (t = 1.0) are dropped (implausibly early / edge effect).
   New      : New stage spline (ROIs_all_splines.csv).
   Familiar : mean of Old and Recent curves. Var = (Var_O + Var_R + 2 Cov_OR)/4 with
              Cov_OR = (Var_O + Var_R - SE(O-R)^2)/2; stage Var from pointwise CI half-width / 1.96
@@ -41,14 +42,26 @@ def ttest(df, keys, col):
     return o
 
 
-def select(spl, raw_t):
-    """spl: ROIs, Time, est, sig.  raw_t: ROIs, Time, mean, t, n.  Returns selected cells."""
+def select(spl, raw_t, edge_rule=False):
+    """spl: ROIs, Time, est, sig (+ spline_se if edge_rule).  raw_t: ROIs, Time, mean, t, n.  Returns selected cells.
+    edge_rule: drop whole significance windows whose peak |est/se| lies at the first (t=0) or last available
+    time point."""
     a = raw_t.merge(spl, on=['ROIs', 'Time'], validate='1:1').sort_values(['ROIs', 'Time']).reset_index(drop=True)
     a['sel'] = a.sig & (np.sign(a.t) == np.sign(a.est))
     step = np.diff(np.sort(a.Time.unique())).min()
     new_run = (~a.sel.shift(fill_value=False)) | (a.ROIs != a.ROIs.shift()) | (a.Time.diff() > step * 1.5)
     rid = (new_run & a.sel).cumsum().where(a.sel)
     a['sel'] = a.sel & (rid.map(rid.value_counts()) >= MIN_RUN)
+    a['window'] = rid.where(a.sel)
+    if edge_rule:
+        t0, t1 = a.Time.min(), a.Time.max()
+        k = a[a.sel].assign(z=lambda x: (x.est / x.spline_se).abs())   # spline contrast / its SE
+        peak = k.loc[k.groupby('window').z.idxmax(), ['window', 'Time', 'ROIs']]
+        bad = peak[np.isclose(peak.Time, t0) | np.isclose(peak.Time, t1)]
+        print(f'  edge rule: {len(peak)} windows, dropped {len(bad)} '
+              f'(peak at t=0: {int(np.isclose(bad.Time, t0).sum())}, at t={t1:g}: {int(np.isclose(bad.Time, t1).sum())}):',
+              sorted(set(bad.ROIs)))
+        a['sel'] = a.sel & ~a.window.isin(bad.window)
     return a[a.sel].copy(), int(a.sig.sum())
 
 
@@ -86,14 +99,15 @@ fam_s['sig'] = (fam_s.lower_simul > 0) | (fam_s.upper_simul < 0)
 fam_s.to_csv(T / 'familiar_spline.csv', index=False)
 
 con = pd.read_csv(T / 'new_vs_familiar_spline.csv').rename(columns={'pooled_gc': 'est', 'sig_max': 'sig'})
+EDGE_RULE_PANELS = {'New \u2212 familiar'}
 
 panels = ['New', 'Familiar', 'New − familiar']
-spl = {'New': new_s, 'Familiar': fam_s[['ROIs', 'Time', 'est', 'sig']], 'New − familiar': con[['ROIs', 'Time', 'est', 'sig']]}
+spl = {'New': new_s, 'Familiar': fam_s[['ROIs', 'Time', 'est', 'sig']], 'New − familiar': con[['ROIs', 'Time', 'est', 'sig', 'se']].rename(columns={'se': 'spline_se'})}
 pairs = {p: split_pair(p) for p in subj['New'].ROIs.unique()}
 arrows, nets = {}, {}
 for p in panels:
     raw_t = ttest(subj[p], ['ROIs', 'Time'], 'gc')
-    sel, n0 = select(spl[p], raw_t)
+    sel, n0 = select(spl[p], raw_t, edge_rule=p in EDGE_RULE_PANELS)
     arrows[p] = sel
     x = subj[p].merge(sel[['ROIs', 'Time']], on=['ROIs', 'Time'])
     x['A'] = x.ROIs.map(lambda q: pairs[q][0]); x['B'] = x.ROIs.map(lambda q: pairs[q][1])
@@ -140,7 +154,7 @@ for ax, p in zip(axes, panels):
     ax.set_title(TITLES[p], fontsize=15, fontweight='bold', pad=2)
 fig.text(0.5, 0.955, 'Net Granger causality: new vs seen-before images', ha='center', fontsize=15)
 fig.text(0.43, 0.04, 'Arrows: spline simultaneous band excludes 0, sign agrees with the raw mean, ≥3 consecutive time '
-         'points; direction & width from raw t across subjects (capped at 10). Seen before = (Old + Recent)/2.',
+         'points (contrast: windows peaking at t = 0 or 1.0 removed); width from raw t (capped at 10). Seen before = (Old + Recent)/2.',
          ha='center', fontsize=9, color='0.3')
 fig.text(0.43, 0.015, 'Region colour: t of the region’s mean signed GC over its arrowed connections (left, middle: red = '
          'net output, blue = net input; right: red = more output / less input for New, blue = the reverse). Grey = no arrows.',
