@@ -33,10 +33,8 @@ still of the middle frame sits next to each movie.
 - **Region colour, duration rule:** a region's colour must keep the same sign for ≥3 consecutive
   time points. Shorter same-sign stretches are shown grey (e.g. a single positive time point before a
   long negative stretch).
-- **Region colour, edge-peak rule (three-panel movie and its region × time plot only):** windows
-  peaking at t = 0 or t = 1.0 are removed in the contrast panel. In the New and seen-before panels they
-  are removed unless the other condition has a window for the same region, with the same sign, peaking
-  at the same edge.
+- **Region colour, edge-peak rule (three-panel movie and its region × time plot only):** in all three
+  panels, a region's same-sign window is removed if its peak |t| is at t = 0 or t = 1.0.
 - **Arrow anchors:** the point of each region furthest from all of its borders. Amygdala and
   hippocampus are shown in a separate "subcortical" box.
 

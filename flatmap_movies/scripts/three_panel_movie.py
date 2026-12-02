@@ -6,9 +6,8 @@ t = 0 or at the last available time point (t = 1.0) are dropped (implausibly ear
 The same connection x time points are also removed from the New and Familiar panels (other windows of
 those connections are kept). In the New and Familiar panels, contrast connections that are not significant
 in that condition are drawn in grey (direction/width from that condition's raw t); region colours use only
-the significant (black) arrows. Region colours: same-sign runs >= 3 time points; contrast-panel runs peaking
-at t = 0 or t = 1.0 are removed; in New / Familiar such runs are removed unless the other condition has a
-run for the same region with the same sign peaking at the same edge.
+the significant (black) arrows. Region colours: same-sign runs >= 3 time points; in every panel, runs whose
+peak |t| is at t = 0 or t = 1.0 are removed.
   New      : New stage spline (ROIs_all_splines.csv).
   Familiar : mean of Old and Recent curves. Var = (Var_O + Var_R + 2 Cov_OR)/4 with
              Cov_OR = (Var_O + Var_R - SE(O-R)^2)/2; stage Var from pointwise CI half-width / 1.96
@@ -152,11 +151,8 @@ for p in ['New \u2212 familiar', 'New', 'Familiar']:          # contrast first: 
 
 
 # ---------- region edge-peak rule ----------
-# Region windows = same-sign runs (>= 3 time points) of a region's net-flow t. A window "peaks at an edge" if
-# its largest |t| is at t = 0 or at the last time point (t = 1.0).
-#   Contrast panel: every edge-peaking window is removed.
-#   New / Familiar: an edge-peaking window is removed unless the other condition has a window for the same
-#   region, with the same sign, peaking at the same edge (shared ongoing/edge activity is kept).
+# Region windows = same-sign runs (>= 3 time points) of a region's net-flow t. In every panel, a window whose
+# largest |t| is at t = 0 or at the last time point (t = 1.0) is removed.
 t_first, t_last = times_all[0], times_all[-1]
 
 
@@ -165,25 +161,12 @@ def windows(n):
     new = (n.region != n.region.shift()) | (n.Time.diff() > 0.03125 * 1.5) | (np.sign(n.t) != np.sign(n.t.shift()))
     n['win'] = new.cumsum()
     pk = n.loc[n.assign(a=n.t.abs()).groupby('win').a.idxmax(), ['win', 'region', 'Time', 't']]
-    pk['edge'] = np.where(np.isclose(pk.Time, t_first), 'first', np.where(np.isclose(pk.Time, t_last), 'last', ''))
-    pk['sign'] = np.sign(pk.t)
+    pk['edge'] = np.isclose(pk.Time, t_first) | np.isclose(pk.Time, t_last)
     return n, pk
 
 
 W = {p: windows(nets[p]) for p in panels}
-drop = {}
-n_c, pk_c = W[CON_]
-drop[CON_] = set(pk_c.win[pk_c.edge != ''])
-for p, other in [('New', 'Familiar'), ('Familiar', 'New')]:
-    n_p, pk_p = W[p]
-    _, pk_o = W[other]
-    shared = set(zip(pk_o.region, pk_o.sign, pk_o.edge))
-    edge_w = pk_p[pk_p.edge != '']
-    drop[p] = set(edge_w.win[[(r, sg, e) not in shared for r, sg, e in zip(edge_w.region, edge_w.sign, edge_w.edge)]])
-    kept = edge_w[~edge_w.win.isin(drop[p])]
-    if len(kept):
-        print(f'  {p}: edge-peaking windows kept (also in {other}):',
-              ', '.join(f'{r.region} (peak {r.Time * 1000:.0f} ms)' for r in kept.itertuples()))
+drop = {p: set(W[p][1].win[W[p][1].edge]) for p in panels}
 for p in panels:
     n_p, pk_p = W[p]
     gone = pk_p[pk_p.win.isin(drop[p])]
