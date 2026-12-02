@@ -3,6 +3,8 @@
 Arrow selection (spline): simultaneous band excludes 0, sign agrees with the raw mean, and >= 3
 consecutive such time points. Contrast panel only: significance windows whose peak |estimate/SE| is at
 t = 0 or at the last available time point (t = 1.0) are dropped (implausibly early / edge effect).
+The same connection x time points are also removed from the New and Familiar panels (other windows of
+those connections are kept).
   New      : New stage spline (ROIs_all_splines.csv).
   Familiar : mean of Old and Recent curves. Var = (Var_O + Var_R + 2 Cov_OR)/4 with
              Cov_OR = (Var_O + Var_R - SE(O-R)^2)/2; stage Var from pointwise CI half-width / 1.96
@@ -61,8 +63,21 @@ def select(spl, raw_t, edge_rule=False):
         print(f'  edge rule: {len(peak)} windows, dropped {len(bad)} '
               f'(peak at t=0: {int(np.isclose(bad.Time, t0).sum())}, at t={t1:g}: {int(np.isclose(bad.Time, t1).sum())}):',
               sorted(set(bad.ROIs)))
+        dropped = a[a.sel & a.window.isin(bad.window)][['ROIs', 'Time']]
         a['sel'] = a.sel & ~a.window.isin(bad.window)
-    return a[a.sel].copy(), int(a.sig.sum())
+    else:
+        dropped = a.iloc[:0][['ROIs', 'Time']]
+    return a[a.sel].copy(), int(a.sig.sum()), dropped
+
+
+def drop_cells(sel, cells):
+    """Remove the given (ROIs, Time) cells, then any remaining runs shorter than MIN_RUN."""
+    k = sel.merge(cells.assign(_d=1), on=['ROIs', 'Time'], how='left')
+    k = k[k._d.isna()].drop(columns='_d').sort_values(['ROIs', 'Time']).reset_index(drop=True)
+    step = 0.03125
+    new_run = (k.ROIs != k.ROIs.shift()) | (k.Time.diff() > step * 1.5)
+    rid = new_run.cumsum()
+    return k[rid.map(rid.value_counts()) >= MIN_RUN].copy()
 
 
 # ---------- raw subject-level values ----------
@@ -105,9 +120,16 @@ panels = ['New', 'Familiar', 'New − familiar']
 spl = {'New': new_s, 'Familiar': fam_s[['ROIs', 'Time', 'est', 'sig']], 'New − familiar': con[['ROIs', 'Time', 'est', 'sig', 'se']].rename(columns={'se': 'spline_se'})}
 pairs = {p: split_pair(p) for p in subj['New'].ROIs.unique()}
 arrows, nets = {}, {}
-for p in panels:
-    raw_t = ttest(subj[p], ['ROIs', 'Time'], 'gc')
-    sel, n0 = select(spl[p], raw_t, edge_rule=p in EDGE_RULE_PANELS)
+edge_dropped = []
+for p in ['New \u2212 familiar', 'New', 'Familiar']:          # contrast first: its edge-dropped windows
+    raw_t = ttest(subj[p], ['ROIs', 'Time'], 'gc')            # are also removed from New and Familiar
+    sel, n0, dropped = select(spl[p], raw_t, edge_rule=p in EDGE_RULE_PANELS)
+    if p in EDGE_RULE_PANELS:
+        edge_dropped.append(dropped)
+    else:
+        n_before = len(sel)
+        sel = drop_cells(sel, pd.concat(edge_dropped))
+        print(f'  {p}: removed {n_before - len(sel)} time points inside contrast edge-dropped windows')
     arrows[p] = sel
     x = subj[p].merge(sel[['ROIs', 'Time']], on=['ROIs', 'Time'])
     x['A'] = x.ROIs.map(lambda q: pairs[q][0]); x['B'] = x.ROIs.map(lambda q: pairs[q][1])
