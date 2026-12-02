@@ -4,7 +4,9 @@ Arrow selection (spline): simultaneous band excludes 0, sign agrees with the raw
 consecutive such time points. Contrast panel only: significance windows whose peak |estimate/SE| is at
 t = 0 or at the last available time point (t = 1.0) are dropped (implausibly early / edge effect).
 The same connection x time points are also removed from the New and Familiar panels (other windows of
-those connections are kept).
+those connections are kept). In the New and Familiar panels, contrast connections that are not significant
+in that condition are drawn in grey (direction/width from that condition's raw t); region colours use only
+the significant (black) arrows.
   New      : New stage spline (ROIs_all_splines.csv).
   Familiar : mean of Old and Recent curves. Var = (Var_O + Var_R + 2 Cov_OR)/4 with
              Cov_OR = (Var_O + Var_R - SE(O-R)^2)/2; stage Var from pointwise CI half-width / 1.96
@@ -26,6 +28,7 @@ import matplotlib.collections as mc
 import matplotlib.patheffects as pe
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 from matplotlib.colors import TwoSlopeNorm
+from matplotlib.lines import Line2D
 
 sys.path.insert(0, str(Path(__file__).parent))
 import flatmap as F
@@ -119,7 +122,7 @@ EDGE_RULE_PANELS = {'New \u2212 familiar'}
 panels = ['New', 'Familiar', 'New − familiar']
 spl = {'New': new_s, 'Familiar': fam_s[['ROIs', 'Time', 'est', 'sig']], 'New − familiar': con[['ROIs', 'Time', 'est', 'sig', 'se']].rename(columns={'se': 'spline_se'})}
 pairs = {p: split_pair(p) for p in subj['New'].ROIs.unique()}
-arrows, nets = {}, {}
+arrows, nets, rawt = {}, {}, {}
 edge_dropped = []
 for p in ['New \u2212 familiar', 'New', 'Familiar']:          # contrast first: its edge-dropped windows
     raw_t = ttest(subj[p], ['ROIs', 'Time'], 'gc')            # are also removed from New and Familiar
@@ -131,6 +134,7 @@ for p in ['New \u2212 familiar', 'New', 'Familiar']:          # contrast first: 
         sel = drop_cells(sel, pd.concat(edge_dropped))
         print(f'  {p}: removed {n_before - len(sel)} time points inside contrast edge-dropped windows')
     arrows[p] = sel
+    rawt[p] = raw_t.set_index(['ROIs', 'Time']).t
     x = subj[p].merge(sel[['ROIs', 'Time']], on=['ROIs', 'Time'])
     x['A'] = x.ROIs.map(lambda q: pairs[q][0]); x['B'] = x.ROIs.map(lambda q: pairs[q][1])
     lg = pd.concat([x.assign(region=x.A, flow=x.gc), x.assign(region=x.B, flow=-x.gc)])
@@ -175,6 +179,10 @@ for ax, p in zip(axes, panels):
     ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
     ax.set_title(TITLES[p], fontsize=15, fontweight='bold', pad=2)
 fig.text(0.5, 0.955, 'Net Granger causality: new vs seen-before images', ha='center', fontsize=15)
+for ax_ in axes[:2]:
+    ax_.legend(handles=[Line2D([0], [0], color='0.12', lw=2, label='significant in this condition'),
+                        Line2D([0], [0], color='0.6', lw=1.5, label='in contrast only (not significant here)')],
+               loc='lower left', fontsize=7, frameon=False)
 fig.text(0.43, 0.04, 'Arrows: spline simultaneous band excludes 0, sign agrees with the raw mean, ≥3 consecutive time '
          'points (contrast: windows peaking at t = 0 or 1.0 removed); width from raw t (capped at 10). Seen before = (Old + Recent)/2.',
          ha='center', fontsize=9, color='0.3')
@@ -193,6 +201,7 @@ tbar = tax.barh(0.5, 0, height=1, left=times[0], color='0.3')[0]
 ttxt = fig.text(0.665, 0.116, '', fontsize=13, va='center', family='monospace')
 cnt = [ax.text(0.01, 0.99, '', transform=ax.transAxes, va='top', fontsize=8, color='0.3') for ax in axes]
 
+CON = 'New \u2212 familiar'
 ga = {p: {t: v for t, v in arrows[p].groupby('Time')} for p in panels}
 gn = {p: {t: v.set_index('region').t for t, v in nets[p].groupby('Time')} for p in panels}
 tmp = Path(tempfile.mkdtemp())
@@ -217,7 +226,21 @@ for fi, t in enumerate(times):
                                  arrowstyle=f'-|>,head_length={2.5 + lw:.1f},head_width={1.2 + lw * 0.6:.1f}',
                                  lw=lw, color='0.12', alpha=0.85, shrinkA=4, shrinkB=5, zorder=5)
             ax.add_patch(ar); artists.append(ar)
-        ct.set_text(f'{len(dd)} arrows')
+        n_grey = 0
+        if p != CON:   # grey: contrast connections not significant in this condition (direction/width from its raw t)
+            cd = ga[CON].get(t, arrows[CON].iloc[:0])
+            for q in sorted(set(cd.ROIs) - set(dd.ROIs)):
+                tv = rawt[p].get((q, t), np.nan)
+                if not np.isfinite(tv) or tv == 0:
+                    continue
+                a_, b_ = pairs[q]
+                if tv < 0: a_, b_ = b_, a_
+                lw = 0.5 + 2.0 * min(abs(tv) / TMAX, 1)
+                ar = FancyArrowPatch(F.NODE[a_], F.NODE[b_], connectionstyle='arc3,rad=0.18',
+                                     arrowstyle=f'-|>,head_length={2.5 + lw:.1f},head_width={1.2 + lw * 0.6:.1f}',
+                                     lw=lw, color='0.6', alpha=0.75, shrinkA=4, shrinkB=5, zorder=4)
+                ax.add_patch(ar); artists.append(ar); n_grey += 1
+        ct.set_text(f'{len(dd)} arrows' + (f' (+{n_grey} grey)' if p != CON else ''))
     tbar.set_width(t - times[0]); ttxt.set_text(f't = {t:.3f}')
     fig.savefig(tmp / f'f{fi:03d}.png', dpi=100)
     for a_ in artists: a_.remove()
