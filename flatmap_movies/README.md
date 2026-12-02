@@ -10,7 +10,7 @@ Values are signed net GC: for an ROI pair `A-B`, positive = net A→B, negative 
 |---|---|
 | `gc_hybrid_qc_netflow.mp4` | Condition-specific: three panels, New – Recent – Old |
 | `gc_pooled_spline_netflow.mp4` | Stage-independent: one panel, stages combined |
-| `gc_new_vs_seen_before_3panel.mp4` | Three panels: New \| seen before = (Old + Recent)/2 \| New − seen before. Same hybrid rules in every panel; in all panels, significance windows whose peak \|estimate/SE\| is at t = 0 or t = 1.0 (last predicted time point) are also removed; contrast windows removed this way are also removed, from the New and seen-before panels at the same connection × time points (other windows of those connections are kept). Grey arrows in the New and seen-before panels: connections in the contrast panel at that time that are not significant in that condition (direction/width from its raw t); region colours use only the black (significant) arrows |
+| `gc_new_vs_seen_before_3panel.mp4` | Three panels: New \| seen before = (Old + Recent)/2 \| New − seen before. Same hybrid rules in every panel; in all panels, significance windows whose peak \|estimate/SE\| is at t = 0 or t = 1.0 (last predicted time point) are trimmed from that edge up to the first trough of \|estimate/SE\| (the rest is kept if ≥3 time points; windows declining throughout are removed whole); contrast time points removed this way are also removed from the New and seen-before panels at the same connection × time points (other windows of those connections are kept). Grey arrows in the New and seen-before panels: connections in the contrast panel at that time that are not significant in that condition (direction/width from its raw t); region colours use only the black (significant) arrows |
 | `region_timeline_new_vs_seen_before.png` | Region × time for the three-panel movie (New \| seen before \| New − seen before), shared rows ordered by the contrast panel (sign at peak, then peak time); order in `region_timeline_new_vs_seen_before.csv` |
 | `gc_new_vs_familiar_netflow.mp4` | Contrast New − (Old + Recent)/2: one panel; arrow A→B = net A→B GC larger for new images |
 | `gc_new_vs_familiar_direction.mp4` | Same connections, drawn in the familiar flow direction: red = strengthened for New, blue = weakened, grey dashed = familiar direction unclear (\|t\| < 1). Region glyph: left = output change, right = input change |
@@ -34,7 +34,8 @@ still of the middle frame sits next to each movie.
   time points. Shorter same-sign stretches are shown grey (e.g. a single positive time point before a
   long negative stretch).
 - **Region colour, edge-peak rule (three-panel movie and its region × time plot only):** in all three
-  panels, a region's same-sign window is removed if its peak |t| is at t = 0 or t = 1.0.
+  panels, a region's same-sign window whose peak |t| is at t = 0 or t = 1.0 is trimmed from that edge
+  up to the first trough of |t|; the rest is kept if still ≥3 time points.
 - **Arrow anchors:** the point of each region furthest from all of its borders. Amygdala and
   hippocampus are shown in a separate "subcortical" box.
 

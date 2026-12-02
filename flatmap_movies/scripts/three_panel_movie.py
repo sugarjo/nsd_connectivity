@@ -2,12 +2,13 @@
 
 Arrow selection (spline): simultaneous band excludes 0, sign agrees with the raw mean, and >= 3
 consecutive such time points. In every panel, significance windows whose peak |estimate/SE| is at t = 0 or
-at the last available time point (t = 1.0) are dropped (implausibly early / edge effect).
+at the last available time point (t = 1.0) are trimmed from that edge to the first trough of |estimate/SE|
+(implausibly early / edge effect); the rest of the window is kept if still >= 3 time points.
 The same connection x time points are also removed from the New and Familiar panels (other windows of
 those connections are kept). In the New and Familiar panels, contrast connections that are not significant
 in that condition are drawn in grey (direction/width from that condition's raw t); region colours use only
 the significant (black) arrows. Region colours: same-sign runs >= 3 time points; in every panel, runs whose
-peak |t| is at t = 0 or t = 1.0 are removed.
+peak |t| is at t = 0 or t = 1.0 are trimmed the same way (edge to first trough of |t|).
   New      : New stage spline (ROIs_all_splines.csv).
   Familiar : mean of Old and Recent curves. Var = (Var_O + Var_R + 2 Cov_OR)/4 with
              Cov_OR = (Var_O + Var_R - SE(O-R)^2)/2; stage Var from pointwise CI half-width / 1.96
@@ -48,6 +49,37 @@ def ttest(df, keys, col):
     return o
 
 
+def trim_edge_peaks(df, win_col, val_col, t0, t1, min_run=MIN_RUN):
+    """For each window (rows sharing win_col, sorted by Time) whose largest |val| is at t0 or t1, remove the
+    time points from that edge inwards up to (not including) the first trough of |val| (first local minimum
+    moving away from the edge); if |val| declines throughout, the whole window goes. Remaining parts shorter
+    than min_run are removed too. Returns (boolean keep mask aligned to df.index, list of (window, removed_rows))."""
+    keep = pd.Series(True, index=df.index)
+    removed = []
+    for w, g in df.sort_values('Time').groupby(win_col):
+        v = g[val_col].abs().values
+        pk = int(np.argmax(v))
+        tt = g.Time.values
+        if np.isclose(tt[pk], t0):
+            i = pk
+            while i + 1 < len(v) and v[i + 1] < v[i]:
+                i += 1
+            cut = g.index[:i] if i + 1 < len(v) else g.index    # trough at i (kept) unless end reached
+        elif np.isclose(tt[pk], t1):
+            i = pk
+            while i - 1 >= 0 and v[i - 1] < v[i]:
+                i -= 1
+            cut = g.index[i + 1:] if i > 0 else g.index
+        else:
+            continue
+        rest = g.index.difference(cut)
+        if len(rest) < min_run:
+            cut = g.index
+        keep[cut] = False
+        removed.append((w, g.loc[cut]))
+    return keep, removed
+
+
 def select(spl, raw_t, edge_rule=False):
     """spl: ROIs, Time, est, sig (+ spline_se if edge_rule).  raw_t: ROIs, Time, mean, t, n.  Returns selected cells.
     edge_rule: drop whole significance windows whose peak |est/se| lies at the first (t=0) or last available
@@ -61,14 +93,14 @@ def select(spl, raw_t, edge_rule=False):
     a['window'] = rid.where(a.sel)
     if edge_rule:
         t0, t1 = a.Time.min(), a.Time.max()
-        k = a[a.sel].assign(z=lambda x: (x.est / x.spline_se).abs())   # spline contrast / its SE
-        peak = k.loc[k.groupby('window').z.idxmax(), ['window', 'Time', 'ROIs']]
-        bad = peak[np.isclose(peak.Time, t0) | np.isclose(peak.Time, t1)]
-        print(f'  edge rule: {len(peak)} windows, dropped {len(bad)} '
-              f'(peak at t=0: {int(np.isclose(bad.Time, t0).sum())}, at t={t1:g}: {int(np.isclose(bad.Time, t1).sum())}):',
-              sorted(set(bad.ROIs)))
-        dropped = a[a.sel & a.window.isin(bad.window)][['ROIs', 'Time']]
-        a['sel'] = a.sel & ~a.window.isin(bad.window)
+        k = a[a.sel].assign(z=lambda x: (x.est / x.spline_se).abs())   # spline estimate / its SE
+        keep, removed = trim_edge_peaks(k, 'window', 'z', t0, t1)
+        for w, rows in removed:
+            g = k[k.window == w]
+            print(f'    arrow edge-peak trim: {g.ROIs.iloc[0]}  window {g.Time.min() * 1000:.0f}-{g.Time.max() * 1000:.0f} ms, '
+                  f'removed {rows.Time.min() * 1000:.0f}-{rows.Time.max() * 1000:.0f} ms' + (' (whole window)' if len(rows) == len(g) else ''))
+        dropped = k.loc[~keep, ['ROIs', 'Time']]
+        a.loc[k.index[~keep], 'sel'] = False
     else:
         dropped = a.iloc[:0][['ROIs', 'Time']]
     return a[a.sel].copy(), int(a.sig.sum()), dropped
@@ -154,29 +186,18 @@ for p in ['New \u2212 familiar', 'New', 'Familiar']:          # contrast first: 
 
 # ---------- region edge-peak rule ----------
 # Region windows = same-sign runs (>= 3 time points) of a region's net-flow t. In every panel, a window whose
-# largest |t| is at t = 0 or at the last time point (t = 1.0) is removed.
+# largest |t| is at t = 0 or t = 1.0 is trimmed from that edge to the first trough of |t| (see trim_edge_peaks).
 t_first, t_last = times_all[0], times_all[-1]
-
-
-def windows(n):
-    n = n.sort_values(['region', 'Time']).reset_index(drop=True)
+for p in panels:
+    n = nets[p].sort_values(['region', 'Time']).reset_index(drop=True)
     new = (n.region != n.region.shift()) | (n.Time.diff() > 0.03125 * 1.5) | (np.sign(n.t) != np.sign(n.t.shift()))
     n['win'] = new.cumsum()
-    pk = n.loc[n.assign(a=n.t.abs()).groupby('win').a.idxmax(), ['win', 'region', 'Time', 't']]
-    pk['edge'] = np.isclose(pk.Time, t_first) | np.isclose(pk.Time, t_last)
-    return n, pk
-
-
-W = {p: windows(nets[p]) for p in panels}
-drop = {p: set(W[p][1].win[W[p][1].edge]) for p in panels}
-for p in panels:
-    n_p, pk_p = W[p]
-    gone = pk_p[pk_p.win.isin(drop[p])]
-    if len(gone):
-        print(f'  {p}: region edge-peak rule removed:', ', '.join(
-            f'{r.region} ({n_p[n_p.win == r.win].Time.min() * 1000:.0f}-{n_p[n_p.win == r.win].Time.max() * 1000:.0f} ms, '
-            f'peak {r.Time * 1000:.0f} ms)' for r in gone.itertuples()))
-    nets[p] = n_p[~n_p.win.isin(drop[p])].drop(columns='win')
+    keep, removed = trim_edge_peaks(n, 'win', 't', t_first, t_last)
+    for w, rows in removed:
+        g = n[n.win == w]
+        print(f'  {p}: region edge-peak trim: {g.region.iloc[0]}  window {g.Time.min() * 1000:.0f}-{g.Time.max() * 1000:.0f} ms, '
+              f'removed {rows.Time.min() * 1000:.0f}-{rows.Time.max() * 1000:.0f} ms' + (' (whole window)' if len(rows) == len(g) else ''))
+    nets[p] = n[keep].drop(columns='win')
     tag = {'New': 'new', 'Familiar': 'familiar', CON_: 'new_minus_familiar'}[p]
     nets[p].to_csv(T / f'three_panel_{tag}_region_netflow_stats.csv', index=False)
 
