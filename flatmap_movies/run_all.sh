@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Rebuild the condition-specific (gc_hybrid_qc_netflow.mp4) and pooled (gc_pooled_spline_netflow.mp4) movies.
+#
+# usage: bash flatmap_movies/run_all.sh [data_dir]
+#   data_dir: folder with ROIs_all_data_used.csv, ROIs_all_splines.csv, ROIs_all_full_contrast_set.csv.
+#             If omitted, ROIs_all_splines.7z from the repo root is extracted to flatmap_movies/data/.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(dirname "$HERE")"
+DATA="${1:-$HERE/data}"
+S="$HERE/scripts"; T="$HERE/tables"; M="$HERE/movies"
+mkdir -p "$T" "$M"
+
+if [ ! -f "$DATA/ROIs_all_data_used.csv" ]; then
+  mkdir -p "$DATA"
+  python3 -c "import py7zr, sys; py7zr.SevenZipFile(sys.argv[1]).extractall(sys.argv[2])" \
+    "$REPO/ROIs_all_splines.7z" "$DATA"
+fi
+
+python3 -W ignore "$S/raw_stats.py"      "$DATA" "$T"     # subject-level raw t statistics
+python3 -W ignore "$S/pooled_spline.py"  "$DATA" "$T"     # pooled spline + simultaneous band
+python3 -W ignore "$S/make_netflow_movie.py" "$DATA" "$T" "$M/gc_hybrid_qc_netflow.mp4" hybrid_qc
+python3 -W ignore "$S/make_pooled_movie.py"  "$DATA" "$T" "$M/gc_pooled_spline_netflow.mp4" pooled_spline

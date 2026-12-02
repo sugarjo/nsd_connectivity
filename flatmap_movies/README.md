@@ -1,0 +1,86 @@
+# Granger-causality flatmap movies
+
+Arrows between broad ROIs on a left-hemisphere flatmap (HCP S1200 fs_LR 32k flat surface, Glasser
+MMP1.0 parcels grouped into the 33 ROIs of the analysis). Data are pooled across hemispheres.
+Values are signed net GC: for an ROI pair `A-B`, positive = net A→B, negative = net B→A.
+
+## Movies (`movies/`)
+
+| File | Content |
+|---|---|
+| `gc_hybrid_qc_netflow.mp4` | Condition-specific: three panels, New – Recent – Old |
+| `gc_pooled_spline_netflow.mp4` | Stage-independent: one panel, stages combined |
+
+Both movies cover t = 0–1 (33 time points, the range of the spline predictions), at 4 fps. A `.png`
+still of the middle frame sits next to each movie.
+
+### Raw-data quantities (both movies)
+
+- **Subject-level GC:** the `weights`-weighted mean of `gc_values` over the subject's Glasser
+  pairs, per ROI pair × stage × time.
+- **Arrow direction and width:** t = mean / SE across subjects, with SE = SD / √n. Width is linear
+  in |t|, capped at 10.
+- **Region colour:** per subject, the mean signed GC over the region's *arrowed* connections
+  (outgoing +, incoming −), then t across subjects. Red = net output, blue = net input, capped at
+  ±5. Regions with no arrows in a frame are grey.
+- **Arrow anchors:** the point of each region furthest from all of its borders. Amygdala and
+  hippocampus are shown in a separate "subcortical" box.
+
+### Which arrows are shown
+
+**Condition-specific movie (`gc_hybrid_qc_netflow.mp4`):**
+1. The stage's spline simultaneous band (`lower_ci_simul`/`upper_ci_simul`) excludes 0.
+2. The spline sign agrees with the raw grand-mean sign at that time point.
+3. The remaining time points form a run of ≥3 consecutive time points (~94 ms).
+
+**Pooled movie (`gc_pooled_spline_netflow.mp4`):**
+- The data are each subject's GC averaged over the three stages.
+- Arrows come from a pooled spline: the mean of the three stage curves.
+- Its SE combines the stage variances with the covariances between stages. The covariances are
+  recovered from the contrast SEs, using SE(A−B)² = Var A + Var B − 2 Cov(A, B).
+- The simultaneous band uses the largest of the three stages' critical values (conservative).
+- The same sign rule and ≥3-consecutive-time-point rule as above are then applied.
+
+**Approximations in the pooled spline:**
+- Stage SEs are taken from the pointwise CIs, which are slightly asymmetric (~1%).
+- The critical value is borrowed from the stage curves, not recomputed for the pooled curve.
+- An exact version needs the fitted models: average the prediction matrices, then simulate from
+  the posterior.
+
+## Tables (`tables/`)
+
+| File | Content |
+|---|---|
+| `hybrid_qc_selected_cells.csv` | Arrows in the condition-specific movie (stage, pair, time, spline GC, raw mean, t, n) |
+| `hybrid_region_netflow_stats.csv` | Region colours in the condition-specific movie |
+| `pooled_spline.csv` | Pooled spline, SE, pointwise CI and simultaneous bands (both critical-value versions) |
+| `pooled_spline_selected_cells.csv` | Arrows in the pooled movie |
+| `pooled_region_netflow_stats.csv` | Region colours in the pooled movie |
+
+`raw_stage_stats.csv`, `raw_contrast_stats.csv` and `raw_region_netflow_stats.csv` are large
+intermediates. They aren't committed; `run_all.sh` regenerates them.
+
+## Reproduce
+
+```bash
+pip install hcp-utils nibabel nilearn matplotlib scipy pandas py7zr   # also needs ffmpeg
+bash flatmap_movies/run_all.sh            # extracts ROIs_all_splines.7z to flatmap_movies/data/
+```
+
+## Scripts (`scripts/`)
+
+| Script | Role |
+|---|---|
+| `flatmap.py` | Flatmap geometry, Glasser labels and region anchors |
+| `glasser_to_region.csv` | Which Glasser parcels form each ROI, inferred from `ROIs_all_data_used.csv` |
+| `make_movie_helpers.py` | Region abbreviations; parses `A-B` pair labels |
+| `raw_stats.py` | Subject-level t statistics from the raw data |
+| `pooled_spline.py` | Pooled spline and its bands |
+| `make_netflow_movie.py` | Condition-specific movie (modes `raw`, `hybrid`, `hybrid_qc`) |
+| `make_pooled_movie.py` | Pooled movie (`pooled_spline` mode; default mode uses "significant in ≥1 stage") |
+
+## Note on the input data
+
+In `ROIs_all_data_used.csv`, `R1`/`R2` are swapped relative to `ROIs`/`G1`/`G2` in 737 of the
+3,219 Glasser pairs. These scripts use `ROIs`, `G1` and `G2`, which are consistent with each other,
+and ignore `R1`/`R2`.

@@ -1,0 +1,5 @@
+data/
+scripts/__pycache__/
+tables/raw_stage_stats.csv
+tables/raw_contrast_stats.csv
+tables/raw_region_netflow_stats.csv
