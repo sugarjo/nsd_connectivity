@@ -29,3 +29,5 @@ python3 -W ignore "$S/make_pooled_movie.py"  "$DATA" "$T" "$M/gc_new_vs_familiar
 python3 -W ignore "$S/new_vs_familiar_direction.py" "$DATA" "$T" "$M"
 python3 -W ignore "$S/three_panel_movie.py" "$DATA" "$T" "$M/gc_new_vs_seen_before_3panel.mp4"
 python3 -W ignore "$S/region_timeline_3panel.py" "$T" "$M/region_timeline_new_vs_seen_before.png"
+python3 -W ignore "$S/three_panel_movie.py" "$DATA" "$T" "$M/gc_recent_vs_old_3panel.mp4" recent_vs_old
+python3 -W ignore "$S/region_timeline_3panel.py" "$T" "$M/region_timeline_recent_vs_old.png" recent_vs_old

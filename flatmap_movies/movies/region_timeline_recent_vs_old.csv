@@ -1,0 +1,32 @@
+,grp,key,contrast_peak_ms,contrast_peak_t
+Premotor Cortex,0,0.09375,94.0,8.06300848198772
+Ventrolateral prefrontal cortex,0,0.09375,94.0,3.2613429608838618
+Dorsolateral prefrontal cortex,0,0.15625,156.0,3.1889691386756214
+Anterior Insula,0,0.1875,188.0,30.35315950733203
+Inferior Frontal Cortex,0,0.3125,312.0,2.624314435138991
+Superior Parietal Cortex,0,0.3125,312.0,3.258959864877783
+Temporal Area 2,0,0.4375,438.0,8.625483209219924
+Superior Temporal Cortex,0,0.5,500.0,3.368285044375944
+Hippocampus,0,0.5625,562.0,3.6141815968189865
+Orbitofrontal Cortex,0,0.625,625.0,3.909111255523696
+Temporal Area 1,0,0.6875,688.0,3.6109066696796983
+Posterior Insula,0,0.75,750.0,2.6563061731923066
+Early Visual Cortex,0,0.78125,781.0,1.1806652133639044
+Parainsular Cortex,0,0.875,875.0,4.272096477919082
+Primary Somatosensory Cortex,0,0.96875,969.0,6.710012327862945
+Anterior cingulate cortex,1,0.125,125.0,-1.982730525774868
+Posterior Cingulate Cortex,1,0.125,125.0,-4.3649870230348045
+Posterior Opercular Cortex,1,0.125,125.0,-9.9672154996745
+IT Cortex,1,0.1875,188.0,-30.35315950733203
+Entorhinal Complex,1,0.25,250.0,-4.8271354798561
+Temporal Pole,1,0.3125,312.0,-1.988580087151066
+Para_Hippocampal Gyrus,1,0.375,375.0,-5.694453974287389
+Temporo_Parieto_Occipital Junction,1,0.375,375.0,-1.6260307316496272
+Inferior Parietal Cortex,1,0.53125,531.0,-7.04463673530617
+Supramarginal gyrus,1,0.5625,562.0,-3.6141815968189865
+Amygdala,1,0.71875,719.0,-3.77137897563189
+Anterior Opercular Cortex,1,0.75,750.0,-2.6563061731923066
+Angular gyrus,2,0.46875,,
+Posterior Parietal Group,2,0.46875,,
+Parieto_Occipital Sulcus,2,0.53125,,
+Auditory Cortical Complex,2,0.5625,,

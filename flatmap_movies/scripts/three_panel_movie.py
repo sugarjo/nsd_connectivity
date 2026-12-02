@@ -18,7 +18,11 @@ Raw data (direction, width, region colour): per subject New, (Old+Recent)/2, and
 t = mean / SE across subjects. Region colour = t of the region's mean signed value over its arrowed
 connections (red = net output / more output for New, blue = net input / more input for New).
 
-usage: python three_panel_movie.py <data_dir> <tables_dir> <out.mp4>
+Comparison 'recent_vs_old' (4th argument): Recent | Old | Recent - Old, with the Recent and Old stage splines and
+the model's Old - Recent contrast (sign flipped; SE and simultaneous band taken directly from the contrast file).
+Internally the three panel slots keep the names 'New', 'Familiar', 'New - familiar'.
+
+usage: python three_panel_movie.py <data_dir> <tables_dir> <out.mp4> [new_vs_seen|recent_vs_old]
 """
 import sys, subprocess, tempfile, shutil
 from pathlib import Path
@@ -37,6 +41,9 @@ import flatmap as F
 from make_movie_helpers import ABBR, split_pair, drop_short_region_runs, trim_edge_peaks, trim_region_edge_peaks
 
 data_dir, T, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+COMP = sys.argv[4] if len(sys.argv) > 4 else 'new_vs_seen'
+RO = COMP == 'recent_vs_old'
+PFX = 'recent_vs_old' if RO else 'three_panel'
 Z, MIN_RUN, TMAX, NMAX = 1.959964, 3, 10.0, 5.0
 F.place_subcortical((185, -150), (135, -150))
 SUB_BOX = (110, -168, 100, 36)
@@ -92,18 +99,27 @@ d['wg'] = d.gc_values * d.weights
 s = d.groupby(['ROIs', 'Memory_Stage', 'Time', 'subjID'])[['wg', 'weights']].sum()
 w = (s.wg / s.weights).unstack('Memory_Stage')
 fam_ = (w['Old'] + w['Recent']) / 2
-subj = {'New': w['New'].rename('gc').reset_index(),
-        'Familiar': fam_.rename('gc').reset_index(),
-        'New − familiar': (w['New'] - fam_).rename('gc').reset_index()}
+if RO:   # slots: 'New' = Recent, 'Familiar' = Old, contrast = Recent - Old
+    subj = {'New': w['Recent'].rename('gc').reset_index(),
+            'Familiar': w['Old'].rename('gc').reset_index(),
+            'New − familiar': (w['Recent'] - w['Old']).rename('gc').reset_index()}
+else:
+    subj = {'New': w['New'].rename('gc').reset_index(),
+            'Familiar': fam_.rename('gc').reset_index(),
+            'New − familiar': (w['New'] - fam_).rename('gc').reset_index()}
 
 # ---------- spline selections ----------
 sp = pd.read_csv(data_dir / 'ROIs_all_splines.csv', index_col=0)
 c = pd.read_csv(data_dir / 'ROIs_all_full_contrast_set.csv', index_col=0)
 sp['se'] = (sp.upper_ci - sp.lower_ci) / (2 * Z)
 sp['crit'] = ((sp.upper_ci_simul - sp.lower_ci_simul) / 2) / sp.se
-new_s = sp[sp.Memory_Stage == 'New'].assign(
-    est=lambda x: x.predicted_gc, sig=lambda x: (x.lower_ci_simul > 0) | (x.upper_ci_simul < 0),
-    spline_se=lambda x: x.se)[['ROIs', 'Time', 'est', 'sig', 'spline_se']]
+def stage_spline(stage):
+    return sp[sp.Memory_Stage == stage].assign(
+        est=lambda x: x.predicted_gc, sig=lambda x: (x.lower_ci_simul > 0) | (x.upper_ci_simul < 0),
+        spline_se=lambda x: x.se)[['ROIs', 'Time', 'est', 'sig', 'spline_se']]
+
+
+new_s = stage_spline('New')
 
 pv = sp.pivot_table(index=['ROIs', 'Time'], columns='Memory_Stage', values=['predicted_gc', 'se'])
 crit = sp.groupby(['ROIs', 'Memory_Stage']).crit.mean().unstack()
@@ -124,8 +140,14 @@ EDGE_RULE_PANELS = {'New', 'Familiar', 'New \u2212 familiar'}   # arrow windows 
 
 panels = ['New', 'Familiar', 'New − familiar']
 spl = {'New': new_s, 'Familiar': fam_s[['ROIs', 'Time', 'est', 'sig', 'se']].rename(columns={'se': 'spline_se'}), 'New − familiar': con[['ROIs', 'Time', 'est', 'sig', 'se']].rename(columns={'se': 'spline_se'})}
+if RO:
+    ro = c[c.Contrast == 'Old - Recent'].assign(est=lambda x: -x.Estimate, sig=lambda x: x.Significant.astype(bool),
+                                                spline_se=lambda x: x.SE)[['ROIs', 'Time', 'est', 'sig', 'spline_se']]
+    spl = {'New': stage_spline('Recent'), 'Familiar': stage_spline('Old'), 'New − familiar': ro}
 pairs = {p: split_pair(p) for p in subj['New'].ROIs.unique()}
 arrows, nets, rawt = {}, {}, {}
+TAGS = ({'New': 'recent', 'Familiar': 'old', 'New − familiar': 'recent_minus_old'} if RO else
+        {'New': 'new', 'Familiar': 'familiar', 'New − familiar': 'new_minus_familiar'})
 times_all = np.sort(subj['New'].Time.unique())
 CON_ = 'New \u2212 familiar'
 edge_dropped = []
@@ -147,8 +169,8 @@ for p in ['New \u2212 familiar', 'New', 'Familiar']:          # contrast first: 
     per = lg.groupby(['region', 'Time', 'subjID']).flow.mean().reset_index()
     nt = ttest(per, ['region', 'Time'], 'flow')
     nets[p] = drop_short_region_runs(nt[(nt.n >= 2) & nt.t.notna()])   # same-sign runs >= 3 time points
-    tag = {'New': 'new', 'Familiar': 'familiar', 'New − familiar': 'new_minus_familiar'}[p]
-    sel.to_csv(T / f'three_panel_{tag}_selected_cells.csv', index=False)
+    tag = TAGS[p]
+    sel.to_csv(T / f'{PFX}_{tag}_selected_cells.csv', index=False)
     print(f'{p}: significant {n0} -> kept {len(sel)} time points, {sel.ROIs.nunique()} connections, '
           f'per frame median {sel.groupby("Time").size().median():.0f}')
 
@@ -160,8 +182,8 @@ t_first, t_last = times_all[0], times_all[-1]
 for p in panels:
     print(f'  {p}:')
     nets[p] = trim_region_edge_peaks(nets[p], ('region',), t_first, t_last)
-    tag = {'New': 'new', 'Familiar': 'familiar', CON_: 'new_minus_familiar'}[p]
-    nets[p].to_csv(T / f'three_panel_{tag}_region_netflow_stats.csv', index=False)
+    tag = TAGS[p]
+    nets[p].to_csv(T / f'{PFX}_{tag}_region_netflow_stats.csv', index=False)
 
 # ---------- figure ----------
 times = np.sort(subj['New'].Time.unique())
@@ -173,7 +195,8 @@ e = np.vstack([F.FACES_CTX[:, [0, 1]], F.FACES_CTX[:, [1, 2]], F.FACES_CTX[:, [2
 b = e[F.vlab[e[:, 0]] != F.vlab[e[:, 1]]]
 rb = F.vreg[b[:, 0]] != F.vreg[b[:, 1]]
 polys, subm = [], []
-TITLES = {'New': 'New', 'Familiar': 'Seen before  (Old + Recent)/2', 'New − familiar': 'New − seen before'}
+TITLES = ({'New': 'Recent', 'Familiar': 'Old', 'New − familiar': 'Recent − Old'} if RO else
+          {'New': 'New', 'Familiar': 'Seen before  (Old + Recent)/2', 'New − familiar': 'New − seen before'})
 for ax, p in zip(axes, panels):
     pc = mc.PolyCollection(F.XY[F.FACES_CTX], facecolors='0.92', edgecolors='none', antialiased=False, zorder=0)
     ax.add_collection(pc); polys.append(pc)
@@ -194,16 +217,19 @@ for ax, p in zip(axes, panels):
     ax.set_aspect('equal'); ax.axis('off')
     ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
     ax.set_title(TITLES[p], fontsize=15, fontweight='bold', pad=2)
-fig.text(0.5, 0.955, 'Net Granger causality: new vs seen-before images', ha='center', fontsize=15)
+fig.text(0.5, 0.955, 'Net Granger causality: ' + ('recent vs old images' if RO else 'new vs seen-before images'),
+         ha='center', fontsize=15)
 for ax_ in axes[:2]:
     ax_.legend(handles=[Line2D([0], [0], color='0.12', lw=2, label='significant in this condition'),
                         Line2D([0], [0], color='0.6', lw=1.5, label='in contrast only (not significant here)')],
                loc='lower left', fontsize=7, frameon=False)
 fig.text(0.43, 0.04, 'Arrows: spline simultaneous band excludes 0, sign agrees with the raw mean, ≥3 consecutive time '
-         'points (contrast: windows peaking at t = 0 or 1.0 removed); width from raw t (capped at 10). Seen before = (Old + Recent)/2.',
+         'points; windows peaking at t = 0 or 1.0 trimmed to the first trough; width from raw t (capped at 10).'
+         + ('' if RO else ' Seen before = (Old + Recent)/2.'),
          ha='center', fontsize=9, color='0.3')
 fig.text(0.43, 0.015, 'Region colour: t of the region’s mean signed GC over its arrowed connections (left, middle: red = '
-         'net output, blue = net input; right: red = more output / less input for New, blue = the reverse). Grey = no arrows.',
+         'net output, blue = net input; right: red = more output / less input for ' + ('Recent' if RO else 'New')
+         + ', blue = the reverse). Grey = no arrows.',
          ha='center', fontsize=9, color='0.3')
 cax = fig.add_axes([0.80, 0.1, 0.15, 0.018])
 cb = fig.colorbar(plt.cm.ScalarMappable(norm=nnorm, cmap=cmap), cax=cax, orientation='horizontal')
