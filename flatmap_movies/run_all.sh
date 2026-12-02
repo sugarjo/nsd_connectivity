@@ -26,3 +26,4 @@ python3 -W ignore "$S/make_pooled_movie.py"  "$DATA" "$T" "$M/gc_pooled_spline_n
 python3 -W ignore "$S/region_timeline.py" "$T" "$M/region_timeline_pooled.png"
 python3 -W ignore "$S/region_timeline.py" "$T" "$M/region_timeline_pooled_peak.png" peak
 python3 -W ignore "$S/make_pooled_movie.py"  "$DATA" "$T" "$M/gc_new_vs_familiar_netflow.mp4" new_vs_familiar
+python3 -W ignore "$S/new_vs_familiar_direction.py" "$DATA" "$T" "$M"

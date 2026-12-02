@@ -11,6 +11,8 @@ Values are signed net GC: for an ROI pair `A-B`, positive = net A→B, negative 
 | `gc_hybrid_qc_netflow.mp4` | Condition-specific: three panels, New – Recent – Old |
 | `gc_pooled_spline_netflow.mp4` | Stage-independent: one panel, stages combined |
 | `gc_new_vs_familiar_netflow.mp4` | Contrast New − (Old + Recent)/2: one panel; arrow A→B = net A→B GC larger for new images |
+| `gc_new_vs_familiar_direction.mp4` | Same connections, drawn in the familiar flow direction: red = strengthened for New, blue = weakened, grey dashed = familiar direction unclear (\|t\| < 1). Region glyph: left = output change, right = input change |
+| `region_timeline_new_vs_familiar_direction.png` | Region × time: output change (as familiar sender) and input change (as familiar receiver) for New vs familiar |
 | `region_timeline_pooled.png` | Region × time plot of net sender (red) / receiver (blue) for the pooled result; rows ordered by initial role, then onset (`region_timeline_pooled.csv` gives the order) |
 | `region_timeline_pooled_peak.png` | Same, rows ordered by role at each region's peak (largest \|t\|), then peak time (`region_timeline_pooled_peak.csv`) |
 
@@ -80,9 +82,24 @@ bash flatmap_movies/run_all.sh            # extracts ROIs_all_splines.7z to flat
 | `raw_stats.py` | Subject-level t statistics from the raw data |
 | `pooled_spline.py` | Pooled spline and its bands |
 | `new_vs_familiar.py` | Merged contrast New − (Old+Recent)/2 = mean of New−Old and New−Recent; SE exact from the contrast SEs, Cov = (SE²(N−O) + SE²(N−R) − SE²(O−R))/2; simultaneous band with the larger of the two contrasts' critical values |
+| `new_vs_familiar_direction.py` | Strengthened / weakened split and per-region output / input change (movie + region × time plot) |
 | `make_netflow_movie.py` | Condition-specific movie (modes `raw`, `hybrid`, `hybrid_qc`) |
 | `make_pooled_movie.py` | Single-panel movies: `pooled_spline`, `new_vs_familiar` (raw: per subject New − (Old+Recent)/2), default `any_stage` |
 | `region_timeline.py` | Region × time sender/receiver plot from the pooled tables |
+
+### Strengthened / weakened (New vs familiar)
+
+GC values are net per pair, so a New − familiar difference alone can't say whether A→B got
+stronger or B→A got weaker. Using the familiar (Old+Recent)/2 direction as reference:
+- per subject d = (New − familiar) × sign(familiar group mean); d > 0 = familiar flow strengthened
+  for New, d < 0 = weakened.
+- A region's **output change** is the mean d over connections where it is the familiar sender.
+  Its **input change** is the mean d over connections where it is the familiar receiver. Each is
+  turned into a t across subjects.
+- Connections whose familiar flow is unclear (|t_fam| < 1) are left unclassified. This is about
+  half of the selected time points.
+- This still works with net flow only. Separating true one-way changes would need the
+  unidirectional GC values (A→B and B→A).
 
 ## Note on the input data
 

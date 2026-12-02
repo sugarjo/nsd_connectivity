@@ -1,0 +1,28 @@
+,dominant,peak,g,peak_ms
+Inferior Parietal Cortex,output,0.0625,0,62.0
+Posterior Insula,output,0.09375,0,94.0
+Premotor Cortex,output,0.1875,0,188.0
+Primary Somatosensory Cortex,output,0.28125,0,281.0
+Entorhinal Complex,output,0.3125,0,312.0
+Anterior Insula,output,0.4375,0,438.0
+Posterior Parietal Group,output,0.4375,0,438.0
+Temporal Pole,output,0.625,0,625.0
+Temporal Area 2,output,0.6875,0,688.0
+Temporal Area 1,output,0.75,0,750.0
+Anterior Opercular Cortex,output,1.0,0,1000.0
+Anterior cingulate cortex,input,0.0625,1,62.0
+Early Visual Cortex,input,0.0625,1,62.0
+Angular gyrus,input,0.09375,1,94.0
+Superior Temporal Cortex,input,0.1875,1,188.0
+Para_Hippocampal Gyrus,input,0.28125,1,281.0
+Inferior Frontal Cortex,input,0.3125,1,312.0
+IT Cortex,input,0.4375,1,438.0
+Superior Parietal Cortex,input,0.4375,1,438.0
+Temporo_Parieto_Occipital Junction,input,0.4375,1,438.0
+Dorsolateral prefrontal cortex,input,0.59375,1,594.0
+Ventrolateral prefrontal cortex,input,0.59375,1,594.0
+Parainsular Cortex,input,0.71875,1,719.0
+Primary Motor Cortex,input,0.71875,1,719.0
+Auditory Cortical Complex,input,0.78125,1,781.0
+Orbitofrontal Cortex,input,0.875,1,875.0
+Hippocampus,input,1.0,1,1000.0
