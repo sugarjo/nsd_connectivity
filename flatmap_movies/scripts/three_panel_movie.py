@@ -6,7 +6,8 @@ t = 0 or at the last available time point (t = 1.0) are dropped (implausibly ear
 The same connection x time points are also removed from the New and Familiar panels (other windows of
 those connections are kept). In the New and Familiar panels, contrast connections that are not significant
 in that condition are drawn in grey (direction/width from that condition's raw t); region colours use only
-the significant (black) arrows.
+the significant (black) arrows. Region colours (all panels): same-sign runs >= 3 time points, and runs whose
+peak |t| is at t = 0 or t = 1.0 are removed.
   New      : New stage spline (ROIs_all_splines.csv).
   Familiar : mean of Old and Recent curves. Var = (Var_O + Var_R + 2 Cov_OR)/4 with
              Cov_OR = (Var_O + Var_R - SE(O-R)^2)/2; stage Var from pointwise CI half-width / 1.96
@@ -123,6 +124,7 @@ panels = ['New', 'Familiar', 'New − familiar']
 spl = {'New': new_s, 'Familiar': fam_s[['ROIs', 'Time', 'est', 'sig']], 'New − familiar': con[['ROIs', 'Time', 'est', 'sig', 'se']].rename(columns={'se': 'spline_se'})}
 pairs = {p: split_pair(p) for p in subj['New'].ROIs.unique()}
 arrows, nets, rawt = {}, {}, {}
+times_all = np.sort(subj['New'].Time.unique())
 edge_dropped = []
 for p in ['New \u2212 familiar', 'New', 'Familiar']:          # contrast first: its edge-dropped windows
     raw_t = ttest(subj[p], ['ROIs', 'Time'], 'gc')            # are also removed from New and Familiar
@@ -140,7 +142,9 @@ for p in ['New \u2212 familiar', 'New', 'Familiar']:          # contrast first: 
     lg = pd.concat([x.assign(region=x.A, flow=x.gc), x.assign(region=x.B, flow=-x.gc)])
     per = lg.groupby(['region', 'Time', 'subjID']).flow.mean().reset_index()
     nt = ttest(per, ['region', 'Time'], 'flow')
-    nets[p] = drop_short_region_runs(nt[(nt.n >= 2) & nt.t.notna()])   # same-sign runs >= 3 time points
+    print(f'  {p}:')
+    nets[p] = drop_short_region_runs(nt[(nt.n >= 2) & nt.t.notna()],   # same-sign runs >= 3 time points,
+                                     edge_peak=(times_all[0], times_all[-1]))   # no peak at t=0 / last time
     tag = {'New': 'new', 'Familiar': 'familiar', 'New − familiar': 'new_minus_familiar'}[p]
     sel.to_csv(T / f'three_panel_{tag}_selected_cells.csv', index=False)
     nets[p].to_csv(T / f'three_panel_{tag}_region_netflow_stats.csv', index=False)
