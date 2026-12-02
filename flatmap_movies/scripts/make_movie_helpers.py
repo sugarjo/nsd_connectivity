@@ -26,24 +26,14 @@ def split_pair(lbl):
 
 
 
-def drop_short_region_runs(net, keys=('region',), min_run=3, step=0.03125, edge_peak=None):
+def drop_short_region_runs(net, keys=('region',), min_run=3, step=0.03125):
     """Keep only runs of >= min_run consecutive time points in which a region's net-flow t keeps the same
     sign (e.g. a single positive time point before a negative stretch is removed). `keys` identify one
-    region time series (add the stage/panel column when several are stacked).
-    edge_peak=(t_first, t_last): also drop whole runs whose peak |t| lies at t_first or t_last."""
+    region time series (add the stage/panel column when several are stacked)."""
     import numpy as np
     keys = list(keys)
     n = net.sort_values(keys + ['Time']).reset_index(drop=True)
     new = (n[keys] != n[keys].shift()).any(axis=1) | (n.Time.diff() > step * 1.5) \
         | (np.sign(n.t) != np.sign(n.t.shift()))
     rid = new.cumsum()
-    keep = rid.map(rid.value_counts()) >= min_run
-    if edge_peak is not None:
-        k = n[keep].assign(rid=rid[keep], a=lambda x: x.t.abs())
-        pk = k.loc[k.groupby('rid').a.idxmax()]
-        bad = pk[np.isclose(pk.Time, edge_peak[0]) | np.isclose(pk.Time, edge_peak[1])]
-        if len(bad):
-            print('  region edge-peak rule dropped:', ', '.join(f'{r.region} ({k[k.rid == r.rid].Time.min() * 1000:.0f}-'
-                  f'{k[k.rid == r.rid].Time.max() * 1000:.0f} ms, peak {r.Time * 1000:.0f} ms)' for r in bad.itertuples()))
-        keep = keep & ~rid.isin(bad.rid)
-    return n[keep].copy()
+    return n[rid.map(rid.value_counts()) >= min_run].copy()
