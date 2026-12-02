@@ -19,8 +19,10 @@ fi
 
 python3 -W ignore "$S/raw_stats.py"      "$DATA" "$T"     # subject-level raw t statistics
 python3 -W ignore "$S/pooled_spline.py"  "$DATA" "$T"     # pooled spline + simultaneous band
+python3 -W ignore "$S/new_vs_familiar.py" "$DATA" "$T"    # merged contrast New - (Old+Recent)/2
 python3 -W ignore "$S/make_netflow_movie.py" "$DATA" "$T" "$M/gc_hybrid_qc_netflow.mp4" hybrid_qc
 python3 -W ignore "$S/make_pooled_movie.py"  "$DATA" "$T" "$M/gc_pooled_spline_netflow.mp4" pooled_spline
 
 python3 -W ignore "$S/region_timeline.py" "$T" "$M/region_timeline_pooled.png"
 python3 -W ignore "$S/region_timeline.py" "$T" "$M/region_timeline_pooled_peak.png" peak
+python3 -W ignore "$S/make_pooled_movie.py"  "$DATA" "$T" "$M/gc_new_vs_familiar_netflow.mp4" new_vs_familiar

@@ -44,14 +44,21 @@ d = d[d.Time <= 1 + 1e-9]
 d['wg'] = d.gc_values * d.weights
 s = d.groupby(['ROIs', 'Memory_Stage', 'Time', 'subjID'])[['wg', 'weights']].sum()
 subj = (s.wg / s.weights).rename('gc').reset_index()
-pooled = subj.groupby(['ROIs', 'Time', 'subjID']).gc.mean().reset_index()   # mean over 3 stages
+MODE = sys.argv[4] if len(sys.argv) > 4 else 'any_stage'   # any_stage | pooled_spline | new_vs_familiar
+NVF = MODE == 'new_vs_familiar'
+if NVF:   # per subject: New - (Old + Recent) / 2
+    w_ = subj.pivot_table(index=['ROIs', 'Time', 'subjID'], columns='Memory_Stage', values='gc')
+    pooled = (w_['New'] - (w_['Old'] + w_['Recent']) / 2).rename('gc').reset_index()
+else:
+    pooled = subj.groupby(['ROIs', 'Time', 'subjID']).gc.mean().reset_index()   # mean over 3 stages
 pair_t = ttest(pooled, ['ROIs', 'Time'], 'gc')
 
-POOLED_SPLINE = len(sys.argv) > 4 and sys.argv[4] == 'pooled_spline'
+POOLED_SPLINE = MODE in ('pooled_spline', 'new_vs_familiar')
+PREFIX = 'new_vs_familiar' if NVF else 'pooled'
 MIN_RUN = 3
 if POOLED_SPLINE:
     # ---------- selection: pooled spline (mean of 3 stage curves), simultaneous band with max stage crit ----------
-    P = pd.read_csv(stats_dir / 'pooled_spline.csv')
+    P = pd.read_csv(stats_dir / f'{PREFIX}_spline.csv')
     a = pair_t.merge(P[['ROIs', 'Time', 'pooled_gc', 'sig_max']], on=['ROIs', 'Time'], how='inner', validate='1:1')
     a['spline_sign'] = np.sign(a.pooled_gc)
     a['disagree'] = np.sign(a.t) != a.spline_sign
@@ -66,7 +73,7 @@ if POOLED_SPLINE:
     arr = a[a.sel].copy()
     arr['nst'] = 3                     # uniform (dark) arrows in this mode
     arr['disagree'] = False
-    arr.to_csv(stats_dir / 'pooled_spline_selected_cells.csv', index=False)
+    arr.to_csv(stats_dir / f'{PREFIX}_spline_selected_cells.csv', index=False)
     print(f'pooled spline: significant {n0} -> sign-agree {n1} -> run>={MIN_RUN}: {len(arr)} time points, '
           f'{arr.ROIs.nunique()} connections; per frame median {arr.groupby("Time").size().median():.0f}')
 else:
@@ -88,7 +95,7 @@ long = long.merge(arr[['ROIs', 'Time']], on=['ROIs', 'Time'], how='inner')
 per_subj = long.groupby(['region', 'Time', 'subjID']).flow.mean().reset_index()
 net = ttest(per_subj, ['region', 'Time'], 'flow')
 net = net[(net.n >= 2) & net.t.notna()]
-net.to_csv(stats_dir / 'pooled_region_netflow_stats.csv', index=False)
+net.to_csv(stats_dir / ('new_vs_familiar_region_netflow_stats.csv' if NVF else 'pooled_region_netflow_stats.csv'), index=False)
 
 # ---------- figure ----------
 TMAX, NMAX = 10.0, 5.0
@@ -121,7 +128,14 @@ for r, xy in F.NODE.items():
 ax.set_aspect('equal'); ax.axis('off')
 ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
 
-if POOLED_SPLINE:
+if NVF:
+    fig.text(0.5, 0.965, 'New vs familiar: New \u2212 (Old + Recent)/2', ha='center', fontsize=17)
+    fig.text(0.5, 0.012, 'Raw data: per subject New \u2212 (Old + Recent)/2; t across subjects. Arrows: merged spline contrast '
+             '(mean of New\u2212Old and New\u2212Recent)\nsimultaneous band excludes 0, sign agrees with raw mean difference, '
+             '\u22653 consecutive time points; width \u221d |t| (capped at 10).\nArrow A\u2192B: net A\u2192B GC larger for New '
+             'images (or B\u2192A larger for familiar). Region colour from arrowed connections only.',
+             ha='center', fontsize=8.5, color='0.3')
+elif POOLED_SPLINE:
     fig.text(0.5, 0.965, 'Net Granger causality, all memory stages combined (pooled spline)', ha='center', fontsize=17)
     fig.text(0.5, 0.012, 'Raw data averaged over New, Recent, Old per subject; t across subjects. Arrows: pooled spline (mean of the three '
              'stage curves)\nsimultaneous band excludes 0, sign agrees with pooled raw grand mean, \u22653 consecutive time points; '
@@ -138,7 +152,7 @@ else:
     ax.legend(handles=leg, loc='lower left', fontsize=9, frameon=False)
 cax = fig.add_axes([0.68, 0.1, 0.27, 0.016])
 cb = fig.colorbar(plt.cm.ScalarMappable(norm=nnorm, cmap=ncmap), cax=cax, orientation='horizontal')
-cb.set_label('region net flow t   (← input | output →)', fontsize=9); cb.ax.tick_params(labelsize=8)
+cb.set_label('\u0394 net flow t, New \u2212 familiar  (\u2190 more input | more output \u2192)' if NVF else 'region net flow t   (← input | output →)', fontsize=9); cb.ax.tick_params(labelsize=8)
 cb.ax.xaxis.set_label_position('top')
 tax = fig.add_axes([0.05, 0.108, 0.45, 0.012])
 tax.set_xlim(times[0], times[-1]); tax.set_ylim(0, 1); tax.set_yticks([]); tax.tick_params(labelsize=8)

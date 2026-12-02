@@ -10,6 +10,7 @@ Values are signed net GC: for an ROI pair `A-B`, positive = net A→B, negative 
 |---|---|
 | `gc_hybrid_qc_netflow.mp4` | Condition-specific: three panels, New – Recent – Old |
 | `gc_pooled_spline_netflow.mp4` | Stage-independent: one panel, stages combined |
+| `gc_new_vs_familiar_netflow.mp4` | Contrast New − (Old + Recent)/2: one panel; arrow A→B = net A→B GC larger for new images |
 | `region_timeline_pooled.png` | Region × time plot of net sender (red) / receiver (blue) for the pooled result; rows ordered by initial role, then onset (`region_timeline_pooled.csv` gives the order) |
 | `region_timeline_pooled_peak.png` | Same, rows ordered by role at each region's peak (largest \|t\|), then peak time (`region_timeline_pooled_peak.csv`) |
 
@@ -78,8 +79,9 @@ bash flatmap_movies/run_all.sh            # extracts ROIs_all_splines.7z to flat
 | `make_movie_helpers.py` | Region abbreviations; parses `A-B` pair labels |
 | `raw_stats.py` | Subject-level t statistics from the raw data |
 | `pooled_spline.py` | Pooled spline and its bands |
+| `new_vs_familiar.py` | Merged contrast New − (Old+Recent)/2 = mean of New−Old and New−Recent; SE exact from the contrast SEs, Cov = (SE²(N−O) + SE²(N−R) − SE²(O−R))/2; simultaneous band with the larger of the two contrasts' critical values |
 | `make_netflow_movie.py` | Condition-specific movie (modes `raw`, `hybrid`, `hybrid_qc`) |
-| `make_pooled_movie.py` | Pooled movie (`pooled_spline` mode; default mode uses "significant in ≥1 stage") |
+| `make_pooled_movie.py` | Single-panel movies: `pooled_spline`, `new_vs_familiar` (raw: per subject New − (Old+Recent)/2), default `any_stage` |
 | `region_timeline.py` | Region × time sender/receiver plot from the pooled tables |
 
 ## Note on the input data
