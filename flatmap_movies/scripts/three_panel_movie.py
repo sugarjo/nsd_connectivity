@@ -1,8 +1,8 @@
 """Three-panel movie: New | Familiar = (Old + Recent)/2 | New - familiar.
 
 Arrow selection (spline): simultaneous band excludes 0, sign agrees with the raw mean, and >= 3
-consecutive such time points. Contrast panel only: significance windows whose peak |estimate/SE| is at
-t = 0 or at the last available time point (t = 1.0) are dropped (implausibly early / edge effect).
+consecutive such time points. In every panel, significance windows whose peak |estimate/SE| is at t = 0 or
+at the last available time point (t = 1.0) are dropped (implausibly early / edge effect).
 The same connection x time points are also removed from the New and Familiar panels (other windows of
 those connections are kept). In the New and Familiar panels, contrast connections that are not significant
 in that condition are drawn in grey (direction/width from that condition's raw t); region colours use only
@@ -101,7 +101,8 @@ c = pd.read_csv(data_dir / 'ROIs_all_full_contrast_set.csv', index_col=0)
 sp['se'] = (sp.upper_ci - sp.lower_ci) / (2 * Z)
 sp['crit'] = ((sp.upper_ci_simul - sp.lower_ci_simul) / 2) / sp.se
 new_s = sp[sp.Memory_Stage == 'New'].assign(
-    est=lambda x: x.predicted_gc, sig=lambda x: (x.lower_ci_simul > 0) | (x.upper_ci_simul < 0))[['ROIs', 'Time', 'est', 'sig']]
+    est=lambda x: x.predicted_gc, sig=lambda x: (x.lower_ci_simul > 0) | (x.upper_ci_simul < 0),
+    spline_se=lambda x: x.se)[['ROIs', 'Time', 'est', 'sig', 'spline_se']]
 
 pv = sp.pivot_table(index=['ROIs', 'Time'], columns='Memory_Stage', values=['predicted_gc', 'se'])
 crit = sp.groupby(['ROIs', 'Memory_Stage']).crit.mean().unstack()
@@ -118,10 +119,10 @@ fam_s['sig'] = (fam_s.lower_simul > 0) | (fam_s.upper_simul < 0)
 fam_s.to_csv(T / 'familiar_spline.csv', index=False)
 
 con = pd.read_csv(T / 'new_vs_familiar_spline.csv').rename(columns={'pooled_gc': 'est', 'sig_max': 'sig'})
-EDGE_RULE_PANELS = {'New \u2212 familiar'}
+EDGE_RULE_PANELS = {'New', 'Familiar', 'New \u2212 familiar'}   # arrow windows peaking at t=0 / t=1.0 removed
 
 panels = ['New', 'Familiar', 'New − familiar']
-spl = {'New': new_s, 'Familiar': fam_s[['ROIs', 'Time', 'est', 'sig']], 'New − familiar': con[['ROIs', 'Time', 'est', 'sig', 'se']].rename(columns={'se': 'spline_se'})}
+spl = {'New': new_s, 'Familiar': fam_s[['ROIs', 'Time', 'est', 'sig', 'se']].rename(columns={'se': 'spline_se'}), 'New − familiar': con[['ROIs', 'Time', 'est', 'sig', 'se']].rename(columns={'se': 'spline_se'})}
 pairs = {p: split_pair(p) for p in subj['New'].ROIs.unique()}
 arrows, nets, rawt = {}, {}, {}
 times_all = np.sort(subj['New'].Time.unique())
@@ -129,8 +130,9 @@ CON_ = 'New \u2212 familiar'
 edge_dropped = []
 for p in ['New \u2212 familiar', 'New', 'Familiar']:          # contrast first: its edge-dropped windows
     raw_t = ttest(subj[p], ['ROIs', 'Time'], 'gc')            # are also removed from New and Familiar
+    print(f'{p}:')
     sel, n0, dropped = select(spl[p], raw_t, edge_rule=p in EDGE_RULE_PANELS)
-    if p in EDGE_RULE_PANELS:
+    if p == 'New \u2212 familiar':
         edge_dropped.append(dropped)
     else:
         n_before = len(sel)
