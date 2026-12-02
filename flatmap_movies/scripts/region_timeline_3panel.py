@@ -1,0 +1,93 @@
+"""Region x time plots for the three-panel movie: New | Seen before | New - seen before.
+
+Colour = region net-flow t over the significant (black) arrows of gc_new_vs_seen_before_3panel.mp4
+(tables/three_panel_*_region_netflow_stats.csv). Grey = no significant connections.
+Rows are shared across panels, ordered by the contrast panel: regions whose peak contrast (largest |t|)
+is positive (more output / less input for New) first, then negative, each by peak time; regions with
+no contrast data last, ordered by their peak in the New / seen-before panels.
+
+usage: python region_timeline_3panel.py <tables_dir> <out.png>
+"""
+import sys
+from pathlib import Path
+import numpy as np, pandas as pd
+import matplotlib; matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.colors import TwoSlopeNorm
+
+T, out = Path(sys.argv[1]), Path(sys.argv[2])
+NMAX = 5.0
+LABEL = {'Angular gyrus': 'Angular gyrus label (PF/PFm: posterior SMG)',
+         'Posterior Parietal Group': 'Posterior Parietal Group (PG: angular gyrus)',
+         'Para_Hippocampal Gyrus': 'Parahippocampal gyrus', 'Parieto_Occipital Sulcus': 'Parieto-occipital sulcus',
+         'Temporo_Parieto_Occipital Junction': 'Temporo-parieto-occipital junction'}
+tags = [('new', 'New'), ('familiar', 'Seen before  (Old + Recent)/2'), ('new_minus_familiar', 'New − seen before')]
+times = np.sort(pd.read_csv(T / 'familiar_spline.csv', usecols=['Time']).Time.unique())
+Ms = {}
+for tag, _ in tags:
+    n = pd.read_csv(T / f'three_panel_{tag}_region_netflow_stats.csv')
+    Ms[tag] = n.pivot(index='region', columns='Time', values='t').reindex(columns=times)
+regions = sorted(set().union(*[set(m.index) for m in Ms.values()]))
+Ms = {k: m.reindex(regions) for k, m in Ms.items()}
+
+
+def peak(M):
+    ok = M.notna().any(axis=1)
+    pt = M[ok].abs().idxmax(axis=1)
+    pv = pd.Series({r: M.loc[r, pt[r]] for r in pt.index})
+    return pt, pv
+
+
+cpt, cpv = peak(Ms['new_minus_familiar'])
+both = pd.concat([Ms['new'], Ms['familiar']], axis=1)
+both.columns = range(both.shape[1])
+lpt, _ = peak(pd.concat([Ms['new'].abs(), Ms['familiar'].abs()]).groupby(level=0).max())
+o = pd.DataFrame(index=regions)
+o['grp'] = 2
+o.loc[cpv.index[cpv > 0], 'grp'] = 0
+o.loc[cpv.index[cpv < 0], 'grp'] = 1
+o['key'] = [cpt.get(r, np.nan) if o.loc[r, 'grp'] < 2 else lpt.get(r, np.nan) for r in regions]
+o = o.sort_values(['grp', 'key'])
+order = list(o.index)
+bounds = [int((o.grp == 0).sum()), int((o.grp <= 1).sum())]
+
+ms = times * 1000; dt = ms[1] - ms[0]; edges = np.r_[ms - dt / 2, ms[-1] + dt / 2]
+H = 0.3 * len(order) + 1.8
+fig = plt.figure(figsize=(18, H), dpi=180)
+L, W, G = 0.19, 0.245, 0.012
+axs = [fig.add_axes([L + i * (W + G), 0.75 / H, W, 1 - 1.75 / H]) for i in range(3)]
+cmap = plt.get_cmap('RdBu_r'); norm = TwoSlopeNorm(0, -NMAX, NMAX)
+for ax, (tag, title) in zip(axs, tags):
+    M = Ms[tag].loc[order]
+    ax.set_facecolor('#e9e9e9')
+    pcm = ax.pcolormesh(edges, np.arange(len(order) + 1), np.ma.masked_invalid(M.clip(-NMAX, NMAX).values), cmap=cmap,
+                        norm=norm, edgecolors='white', linewidth=0.5)
+    ax.set_ylim(len(order), 0); ax.set_xlim(edges[0], edges[-1])
+    ax.set_xticks(np.arange(0, 1001, 200)); ax.tick_params(axis='x', labelsize=8)
+    ax.set_xlabel('Time after image onset (ms)', fontsize=9)
+    for y in bounds:
+        ax.axhline(y, color='0.15', lw=1.1)
+    ax.set_title(title, fontsize=11, loc='left', fontweight='bold')
+    for s_ in ['top', 'right']: ax.spines[s_].set_visible(False)
+    ax.set_yticks([])
+axs[0].set_yticks(np.arange(len(order)) + 0.5)
+axs[0].set_yticklabels([LABEL.get(r, r) for r in order], fontsize=8)
+grp_lab = ['more output /\nless input\nfor New', 'more input /\nless output\nfor New', 'no significant\ncontrast']
+starts = [0] + bounds; ends = bounds + [len(order)]
+for lab, a, b in zip(grp_lab, starts, ends):
+    if b > a:
+        axs[2].text(1.02, 1 - (a + b) / 2 / len(order), lab, transform=axs[2].transAxes, va='center', fontsize=8,
+                    color='0.25', fontweight='bold')
+fig.text(0.02, 1 - 0.3 / H, 'Net sender / receiver over time: new vs seen-before images', fontsize=13, va='center')
+cax = fig.add_axes([0.62, 1 - 0.5 / H, 0.18, 0.09 / H])
+cb = fig.colorbar(pcm, cax=cax, orientation='horizontal')
+cb.set_label('net flow t   (left, middle: ← receiver | sender →;   right: ← more input for New | more output for New →)',
+             fontsize=7.5)
+cb.ax.tick_params(labelsize=7, pad=1); cb.ax.xaxis.set_ticks_position('top'); cb.ax.xaxis.set_label_position('top')
+fig.text(0.02, 0.12 / H, 'Colour: t across subjects of each region’s mean signed GC over its significant connections in that panel '
+         '(capped at ±5), as in gc_new_vs_seen_before_3panel.mp4. Grey: no significant connections. Rows ordered by the '
+         'contrast panel (sign at peak, then peak time).', fontsize=7, color='0.35')
+fig.savefig(out)
+o.assign(contrast_peak_ms=[round(cpt[r] * 1000) if r in cpt.index else np.nan for r in o.index],
+         contrast_peak_t=[cpv.get(r, np.nan) for r in o.index]).to_csv(out.with_suffix('.csv'))
+print(o.assign(peak_ms=(o.key * 1000).round()).to_string())
