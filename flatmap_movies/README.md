@@ -10,6 +10,7 @@ Values are signed net GC: for an ROI pair `A-B`, positive = net A→B, negative 
 |---|---|
 | `gc_hybrid_qc_netflow.mp4` | Condition-specific: three panels, New – Recent – Old |
 | `gc_pooled_spline_netflow.mp4` | Stage-independent: one panel, stages combined |
+| `region_timeline_pooled.png` | Region × time plot of net sender (red) / receiver (blue) for the pooled result; rows ordered by initial role, then onset (`region_timeline_pooled.csv` gives the order) |
 
 Both movies cover t = 0–1 (33 time points, the range of the spline predictions), at 4 fps. A `.png`
 still of the middle frame sits next to each movie.
@@ -78,6 +79,7 @@ bash flatmap_movies/run_all.sh            # extracts ROIs_all_splines.7z to flat
 | `pooled_spline.py` | Pooled spline and its bands |
 | `make_netflow_movie.py` | Condition-specific movie (modes `raw`, `hybrid`, `hybrid_qc`) |
 | `make_pooled_movie.py` | Pooled movie (`pooled_spline` mode; default mode uses "significant in ≥1 stage") |
+| `region_timeline.py` | Region × time sender/receiver plot from the pooled tables |
 
 ## Note on the input data
 

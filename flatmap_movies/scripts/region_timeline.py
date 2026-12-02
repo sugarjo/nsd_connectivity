@@ -1,0 +1,76 @@
+"""Region x time plot of net flow (sender / receiver) for the pooled-spline result.
+
+Colour = region net-flow t (raw data, stages averaged, t across subjects; computed only from the
+connections selected by the pooled spline at that time point), as in gc_pooled_spline_netflow.mp4.
+Grey = no selected connections at that time point.
+Row order: regions whose first value is positive (initial senders) first, then initial receivers;
+within each group by onset time (first time point with a selected connection).
+
+usage: python region_timeline.py <tables_dir> <out.png>
+"""
+import sys
+from pathlib import Path
+import numpy as np, pandas as pd
+import matplotlib; matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.colors import TwoSlopeNorm, ListedColormap
+
+tables, out = Path(sys.argv[1]), Path(sys.argv[2])
+net = pd.read_csv(tables / 'pooled_region_netflow_stats.csv')
+NMAX = 5.0
+LABEL = {  # data labels, with the Glasser-based meaning added where the label is misleading
+    'Angular gyrus': 'Angular gyrus label (PF/PFm: posterior SMG)',
+    'Posterior Parietal Group': 'Posterior Parietal Group (PG: angular gyrus)',
+    'Para_Hippocampal Gyrus': 'Parahippocampal gyrus',
+    'Parieto_Occipital Sulcus': 'Parieto-occipital sulcus',
+    'Temporo_Parieto_Occipital Junction': 'Temporo-parieto-occipital junction',
+}
+
+times = np.sort(pd.read_csv(tables / 'pooled_spline.csv', usecols=['Time']).Time.unique())
+M = net.pivot(index='region', columns='Time', values='t').reindex(columns=times)
+
+onset = M.notna().idxmax(axis=1)
+first = pd.Series({r: M.loc[r, onset[r]] for r in M.index})
+role = np.where(first > 0, 'sender', 'receiver')
+order = pd.DataFrame({'onset': onset, 'role': role, 'first': first})
+order['grp'] = (order.role == 'receiver').astype(int)
+order = order.sort_values(['grp', 'onset', 'first'], ascending=[True, True, False])
+M = M.loc[order.index]
+n_send = int((order.role == 'sender').sum())
+
+ms = times * 1000
+dt = (ms[1] - ms[0])
+edges = np.r_[ms - dt / 2, ms[-1] + dt / 2]
+
+H = 0.3 * len(M) + 1.6                               # figure height in inches
+fig = plt.figure(figsize=(10, H), dpi=200)
+ax = fig.add_axes([0.3, 0.75 / H, 0.58, 1 - 1.55 / H])
+ax.set_facecolor('#e9e9e9')                          # no selected connections
+cmap = plt.get_cmap('RdBu_r')
+vals = np.ma.masked_invalid(M.clip(-NMAX, NMAX).values)
+pcm = ax.pcolormesh(edges, np.arange(len(M) + 1), vals, cmap=cmap, norm=TwoSlopeNorm(0, -NMAX, NMAX),
+                    edgecolors='white', linewidth=0.6)
+ax.set_ylim(len(M), 0)
+ax.set_yticks(np.arange(len(M)) + 0.5)
+ax.set_yticklabels([LABEL.get(r, r) for r in M.index], fontsize=8)
+ax.axhline(n_send, color='0.15', lw=1.2)
+for y, txt in [(n_send / 2, 'initial\nsenders'), (n_send + (len(M) - n_send) / 2, 'initial\nreceivers')]:
+    ax.text(1.012, 1 - y / len(M), txt, transform=ax.transAxes, va='center', ha='left', fontsize=8.5,
+            color='0.25', fontweight='bold')
+ax.set_xlim(edges[0], edges[-1])
+ax.set_xticks(np.arange(0, 1001, 100))
+ax.tick_params(axis='x', labelsize=8)
+ax.set_xlabel('Time after image onset (ms)', fontsize=9)
+for s in ['top', 'right']:
+    ax.spines[s].set_visible(False)
+fig.text(0.02, 1 - 0.3 / H, 'Net sender / receiver over time, all memory stages combined', fontsize=11, va='center')
+
+cax = fig.add_axes([0.66, 1 - 0.72 / H, 0.22, 0.09 / H])
+cb = fig.colorbar(pcm, cax=cax, orientation='horizontal')
+cb.set_label('net flow t  (← receiver | sender →)', fontsize=7.5)
+cb.ax.tick_params(labelsize=7, pad=1); cb.ax.xaxis.set_ticks_position('top'); cb.ax.xaxis.set_label_position('top')
+fig.text(0.01, 0.12 / H, 'Colour: t across subjects of each region’s mean signed GC over its pooled-spline-selected '
+         'connections (capped at ±5). Grey: no selected connections.', fontsize=6.8, color='0.35')
+fig.savefig(out)
+order.assign(onset_ms=(order.onset * 1000).round(0)).to_csv(out.with_suffix('.csv'))
+print(order.assign(onset_ms=(order.onset * 1000).round(0))[['role', 'onset_ms', 'first']].round(2).to_string())

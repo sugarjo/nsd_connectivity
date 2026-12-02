@@ -21,3 +21,5 @@ python3 -W ignore "$S/raw_stats.py"      "$DATA" "$T"     # subject-level raw t 
 python3 -W ignore "$S/pooled_spline.py"  "$DATA" "$T"     # pooled spline + simultaneous band
 python3 -W ignore "$S/make_netflow_movie.py" "$DATA" "$T" "$M/gc_hybrid_qc_netflow.mp4" hybrid_qc
 python3 -W ignore "$S/make_pooled_movie.py"  "$DATA" "$T" "$M/gc_pooled_spline_netflow.mp4" pooled_spline
+
+python3 -W ignore "$S/region_timeline.py" "$T" "$M/region_timeline_pooled.png"

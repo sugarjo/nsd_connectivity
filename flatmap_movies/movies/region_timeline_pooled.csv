@@ -1,0 +1,30 @@
+,onset,role,first,grp,onset_ms
+Superior Parietal Cortex,0.0,sender,1.2688293499886232,0,0.0
+Posterior Insula,0.0,sender,1.1330787857834077,0,0.0
+Anterior cingulate cortex,0.0,sender,1.0720983860793198,0,0.0
+Supramarginal gyrus,0.0,sender,1.0601063503535628,0,0.0
+Posterior Cingulate Cortex,0.0,sender,1.0305427124663582,0,0.0
+Inferior Frontal Cortex,0.15625,sender,3.436434664506736,0,156.0
+Auditory Cortical Complex,0.15625,sender,2.463560687442889,0,156.0
+Ventrolateral prefrontal cortex,0.21875,sender,3.193019751969904,0,219.0
+Superior Temporal Cortex,0.21875,sender,2.9553138361308884,0,219.0
+Temporal Area 1,0.21875,sender,2.2442550786865016,0,219.0
+Hippocampus,0.21875,sender,1.8161440864494287,0,219.0
+Amygdala,0.25,sender,2.8659001857108186,0,250.0
+Temporal Pole,0.25,sender,1.5964333291285564,0,250.0
+Anterior Insula,0.34375,sender,1.6513195499427626,0,344.0
+Temporal Area 2,0.34375,sender,0.0938239279742132,0,344.0
+Posterior Opercular Cortex,0.4375,sender,1.7328460489250856,0,438.0
+Anterior Opercular Cortex,0.53125,sender,0.5629486039761352,0,531.0
+Temporo_Parieto_Occipital Junction,0.90625,sender,1.8270205956274483,0,906.0
+Dorsolateral prefrontal cortex,0.0,receiver,-1.0720983860793198,1,0.0
+Premotor Cortex,0.0,receiver,-1.109747056860258,1,0.0
+Entorhinal Complex,0.09375,receiver,-0.5130282228951015,1,94.0
+Inferior Parietal Cortex,0.09375,receiver,-1.2055639296580136,1,94.0
+Early Visual Cortex,0.15625,receiver,-0.8462668787355401,1,156.0
+Posterior Parietal Group,0.15625,receiver,-1.1600068459475823,1,156.0
+Para_Hippocampal Gyrus,0.21875,receiver,-2.300705896335831,1,219.0
+Angular gyrus,0.3125,receiver,-1.267329880310653,1,312.0
+IT Cortex,0.3125,receiver,-2.8941804487110767,1,312.0
+Parieto_Occipital Sulcus,0.40625,receiver,-2.8808695148524,1,406.0
+Orbitofrontal Cortex,0.5625,receiver,-1.7583006385290016,1,562.0
