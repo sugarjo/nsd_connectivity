@@ -3,10 +3,12 @@
 Colour = region net-flow t (raw data, stages averaged, t across subjects; computed only from the
 connections selected by the pooled spline at that time point), as in gc_pooled_spline_netflow.mp4.
 Grey = no selected connections at that time point.
-Row order: regions whose first value is positive (initial senders) first, then initial receivers;
-within each group by onset time (first time point with a selected connection).
+Row order ('onset', default): regions whose first value is positive (initial senders) first, then
+initial receivers; within each group by onset time (first time point with a selected connection).
+Row order ('peak'): role = sign of t at the region's peak (largest |t|); senders first, then
+receivers; within each group by peak time.
 
-usage: python region_timeline.py <tables_dir> <out.png>
+usage: python region_timeline.py <tables_dir> <out.png> [onset|peak]
 """
 import sys
 from pathlib import Path
@@ -16,6 +18,7 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import TwoSlopeNorm, ListedColormap
 
 tables, out = Path(sys.argv[1]), Path(sys.argv[2])
+ORDER = sys.argv[3] if len(sys.argv) > 3 else 'onset'   # onset | peak
 net = pd.read_csv(tables / 'pooled_region_netflow_stats.csv')
 NMAX = 5.0
 LABEL = {  # data labels, with the Glasser-based meaning added where the label is misleading
@@ -31,10 +34,14 @@ M = net.pivot(index='region', columns='Time', values='t').reindex(columns=times)
 
 onset = M.notna().idxmax(axis=1)
 first = pd.Series({r: M.loc[r, onset[r]] for r in M.index})
-role = np.where(first > 0, 'sender', 'receiver')
-order = pd.DataFrame({'onset': onset, 'role': role, 'first': first})
+peak = M.abs().idxmax(axis=1)                       # time of largest |t|
+peak_t = pd.Series({r: M.loc[r, peak[r]] for r in M.index})
+key, val = (peak, peak_t) if ORDER == 'peak' else (onset, first)
+order = pd.DataFrame({'onset': onset, 'first': first, 'peak': peak, 'peak_t': peak_t})
+order['role'] = np.where(val > 0, 'sender', 'receiver')
+order['key'] = key
 order['grp'] = (order.role == 'receiver').astype(int)
-order = order.sort_values(['grp', 'onset', 'first'], ascending=[True, True, False])
+order = order.sort_values(['grp', 'key'], ascending=[True, True])
 M = M.loc[order.index]
 n_send = int((order.role == 'sender').sum())
 
@@ -54,7 +61,7 @@ ax.set_ylim(len(M), 0)
 ax.set_yticks(np.arange(len(M)) + 0.5)
 ax.set_yticklabels([LABEL.get(r, r) for r in M.index], fontsize=8)
 ax.axhline(n_send, color='0.15', lw=1.2)
-for y, txt in [(n_send / 2, 'initial\nsenders'), (n_send + (len(M) - n_send) / 2, 'initial\nreceivers')]:
+for y, txt in [(n_send / 2, ('peak' if ORDER == 'peak' else 'initial') + '\nsenders'), (n_send + (len(M) - n_send) / 2, ('peak' if ORDER == 'peak' else 'initial') + '\nreceivers')]:
     ax.text(1.012, 1 - y / len(M), txt, transform=ax.transAxes, va='center', ha='left', fontsize=8.5,
             color='0.25', fontweight='bold')
 ax.set_xlim(edges[0], edges[-1])
@@ -72,5 +79,6 @@ cb.ax.tick_params(labelsize=7, pad=1); cb.ax.xaxis.set_ticks_position('top'); cb
 fig.text(0.01, 0.12 / H, 'Colour: t across subjects of each region’s mean signed GC over its pooled-spline-selected '
          'connections (capped at ±5). Grey: no selected connections.', fontsize=6.8, color='0.35')
 fig.savefig(out)
-order.assign(onset_ms=(order.onset * 1000).round(0)).to_csv(out.with_suffix('.csv'))
-print(order.assign(onset_ms=(order.onset * 1000).round(0))[['role', 'onset_ms', 'first']].round(2).to_string())
+o = order.assign(onset_ms=(order.onset * 1000).round(0), peak_ms=(order.peak * 1000).round(0))[['role', 'onset_ms', 'first', 'peak_ms', 'peak_t']]
+o.to_csv(out.with_suffix('.csv'))
+print(o.round(2).to_string())

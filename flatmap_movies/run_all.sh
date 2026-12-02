@@ -23,3 +23,4 @@ python3 -W ignore "$S/make_netflow_movie.py" "$DATA" "$T" "$M/gc_hybrid_qc_netfl
 python3 -W ignore "$S/make_pooled_movie.py"  "$DATA" "$T" "$M/gc_pooled_spline_netflow.mp4" pooled_spline
 
 python3 -W ignore "$S/region_timeline.py" "$T" "$M/region_timeline_pooled.png"
+python3 -W ignore "$S/region_timeline.py" "$T" "$M/region_timeline_pooled_peak.png" peak

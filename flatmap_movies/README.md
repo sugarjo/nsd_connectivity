@@ -11,6 +11,7 @@ Values are signed net GC: for an ROI pair `A-B`, positive = net A→B, negative 
 | `gc_hybrid_qc_netflow.mp4` | Condition-specific: three panels, New – Recent – Old |
 | `gc_pooled_spline_netflow.mp4` | Stage-independent: one panel, stages combined |
 | `region_timeline_pooled.png` | Region × time plot of net sender (red) / receiver (blue) for the pooled result; rows ordered by initial role, then onset (`region_timeline_pooled.csv` gives the order) |
+| `region_timeline_pooled_peak.png` | Same, rows ordered by role at each region's peak (largest \|t\|), then peak time (`region_timeline_pooled_peak.csv`) |
 
 Both movies cover t = 0–1 (33 time points, the range of the spline predictions), at 4 fps. A `.png`
 still of the middle frame sits next to each movie.
