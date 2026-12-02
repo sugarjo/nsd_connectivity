@@ -31,7 +31,7 @@ MODE = sys.argv[4] if len(sys.argv) > 4 else 'raw'      # raw | hybrid | hybrid_
 
 F.place_subcortical((185, -150), (135, -150))
 SUB_BOX = (110, -168, 100, 36)
-from make_movie_helpers import ABBR, split_pair  # noqa: E402
+from make_movie_helpers import ABBR, split_pair, drop_short_region_runs  # noqa: E402
 
 # ---------- region net-flow statistics ----------
 d = pd.read_csv(data_dir / 'ROIs_all_data_used.csv', index_col=0)
@@ -91,7 +91,7 @@ if HYBRID:
     net['se'] = net.sd / np.sqrt(net.n)
     net['t'] = (net['mean'] / net.se).where(net.se > 0)
     net['p'] = 2 * stats.t.sf(net.t.abs(), net.n - 1)
-    net = net[net.n >= 2]
+    net = drop_short_region_runs(net[(net.n >= 2) & net.t.notna()], keys=('region', 'Memory_Stage'))   # same-sign runs >= 3
     net.to_csv(stats_dir / 'hybrid_region_netflow_stats.csv', index=False)
     print('hybrid region cells coloured: %d, subjects per region median %d' % (len(net), net.n.median()))
     s_ = arr[arr.sel]

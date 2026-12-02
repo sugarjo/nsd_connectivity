@@ -32,7 +32,7 @@ from matplotlib.lines import Line2D
 
 sys.path.insert(0, str(Path(__file__).parent))
 import flatmap as F
-from make_movie_helpers import ABBR, split_pair
+from make_movie_helpers import ABBR, split_pair, drop_short_region_runs
 
 data_dir, T, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 Z, MIN_RUN, TMAX, NMAX = 1.959964, 3, 10.0, 5.0
@@ -140,7 +140,7 @@ for p in ['New \u2212 familiar', 'New', 'Familiar']:          # contrast first: 
     lg = pd.concat([x.assign(region=x.A, flow=x.gc), x.assign(region=x.B, flow=-x.gc)])
     per = lg.groupby(['region', 'Time', 'subjID']).flow.mean().reset_index()
     nt = ttest(per, ['region', 'Time'], 'flow')
-    nets[p] = nt[(nt.n >= 2) & nt.t.notna()]
+    nets[p] = drop_short_region_runs(nt[(nt.n >= 2) & nt.t.notna()])   # same-sign runs >= 3 time points
     tag = {'New': 'new', 'Familiar': 'familiar', 'New − familiar': 'new_minus_familiar'}[p]
     sel.to_csv(T / f'three_panel_{tag}_selected_cells.csv', index=False)
     nets[p].to_csv(T / f'three_panel_{tag}_region_netflow_stats.csv', index=False)

@@ -30,6 +30,9 @@ still of the middle frame sits next to each movie.
 - **Region colour:** per subject, the mean signed GC over the region's *arrowed* connections
   (outgoing +, incoming −), then t across subjects. Red = net output, blue = net input, capped at
   ±5. Regions with no arrows in a frame are grey.
+- **Region colour, duration rule:** a region's colour must keep the same sign for ≥3 consecutive
+  time points. Shorter same-sign stretches are shown grey (e.g. a single positive time point before a
+  long negative stretch).
 - **Arrow anchors:** the point of each region furthest from all of its borders. Amygdala and
   hippocampus are shown in a separate "subcortical" box.
 

@@ -24,3 +24,16 @@ def split_pair(lbl):
     raise ValueError(lbl)
 
 
+
+
+def drop_short_region_runs(net, keys=('region',), min_run=3, step=0.03125):
+    """Keep only runs of >= min_run consecutive time points in which a region's net-flow t keeps the same
+    sign (e.g. a single positive time point before a negative stretch is removed). `keys` identify one
+    region time series (add the stage/panel column when several are stacked)."""
+    import numpy as np
+    keys = list(keys)
+    n = net.sort_values(keys + ['Time']).reset_index(drop=True)
+    new = (n[keys] != n[keys].shift()).any(axis=1) | (n.Time.diff() > step * 1.5) \
+        | (np.sign(n.t) != np.sign(n.t.shift()))
+    rid = new.cumsum()
+    return n[rid.map(rid.value_counts()) >= min_run].copy()

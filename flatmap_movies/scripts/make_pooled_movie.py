@@ -22,7 +22,7 @@ from matplotlib.lines import Line2D
 
 sys.path.insert(0, str(Path(__file__).parent))
 import flatmap as F
-from make_movie_helpers import ABBR, split_pair
+from make_movie_helpers import ABBR, split_pair, drop_short_region_runs
 
 data_dir, stats_dir, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 F.place_subcortical((185, -150), (135, -150))
@@ -94,7 +94,7 @@ long = pd.concat([pooled.assign(region=pooled.A, flow=pooled.gc), pooled.assign(
 long = long.merge(arr[['ROIs', 'Time']], on=['ROIs', 'Time'], how='inner')
 per_subj = long.groupby(['region', 'Time', 'subjID']).flow.mean().reset_index()
 net = ttest(per_subj, ['region', 'Time'], 'flow')
-net = net[(net.n >= 2) & net.t.notna()]
+net = drop_short_region_runs(net[(net.n >= 2) & net.t.notna()])   # same-sign runs >= 3 time points
 net.to_csv(stats_dir / ('new_vs_familiar_region_netflow_stats.csv' if NVF else 'pooled_region_netflow_stats.csv'), index=False)
 
 # ---------- figure ----------
