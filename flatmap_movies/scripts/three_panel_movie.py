@@ -1,0 +1,192 @@
+"""Three-panel movie: New | Familiar = (Old + Recent)/2 | New - familiar.
+
+Arrow selection (spline): simultaneous band excludes 0, sign agrees with the raw mean, and >= 3
+consecutive such time points.
+  New      : New stage spline (ROIs_all_splines.csv).
+  Familiar : mean of Old and Recent curves. Var = (Var_O + Var_R + 2 Cov_OR)/4 with
+             Cov_OR = (Var_O + Var_R - SE(O-R)^2)/2; stage Var from pointwise CI half-width / 1.96
+             (approx. ~1%); simultaneous crit = larger of the Old / Recent curves' crit.
+  Contrast : New - (Old+Recent)/2 (tables/new_vs_familiar_spline.csv, from new_vs_familiar.py).
+Raw data (direction, width, region colour): per subject New, (Old+Recent)/2, and their difference;
+t = mean / SE across subjects. Region colour = t of the region's mean signed value over its arrowed
+connections (red = net output / more output for New, blue = net input / more input for New).
+
+usage: python three_panel_movie.py <data_dir> <tables_dir> <out.mp4>
+"""
+import sys, subprocess, tempfile, shutil
+from pathlib import Path
+import numpy as np, pandas as pd
+from scipy import stats
+import matplotlib; matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import matplotlib.collections as mc
+import matplotlib.patheffects as pe
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+from matplotlib.colors import TwoSlopeNorm
+
+sys.path.insert(0, str(Path(__file__).parent))
+import flatmap as F
+from make_movie_helpers import ABBR, split_pair
+
+data_dir, T, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+Z, MIN_RUN, TMAX, NMAX = 1.959964, 3, 10.0, 5.0
+F.place_subcortical((185, -150), (135, -150))
+SUB_BOX = (110, -168, 100, 36)
+
+
+def ttest(df, keys, col):
+    o = df.groupby(keys)[col].agg(mean='mean', sd='std', n='count').reset_index()
+    o['se'] = o.sd / np.sqrt(o.n)
+    o['t'] = (o['mean'] / o.se).where(o.se > 0)
+    return o
+
+
+def select(spl, raw_t):
+    """spl: ROIs, Time, est, sig.  raw_t: ROIs, Time, mean, t, n.  Returns selected cells."""
+    a = raw_t.merge(spl, on=['ROIs', 'Time'], validate='1:1').sort_values(['ROIs', 'Time']).reset_index(drop=True)
+    a['sel'] = a.sig & (np.sign(a.t) == np.sign(a.est))
+    step = np.diff(np.sort(a.Time.unique())).min()
+    new_run = (~a.sel.shift(fill_value=False)) | (a.ROIs != a.ROIs.shift()) | (a.Time.diff() > step * 1.5)
+    rid = (new_run & a.sel).cumsum().where(a.sel)
+    a['sel'] = a.sel & (rid.map(rid.value_counts()) >= MIN_RUN)
+    return a[a.sel].copy(), int(a.sig.sum())
+
+
+# ---------- raw subject-level values ----------
+d = pd.read_csv(data_dir / 'ROIs_all_data_used.csv', index_col=0)
+d = d[d.Time <= 1 + 1e-9]
+d['wg'] = d.gc_values * d.weights
+s = d.groupby(['ROIs', 'Memory_Stage', 'Time', 'subjID'])[['wg', 'weights']].sum()
+w = (s.wg / s.weights).unstack('Memory_Stage')
+fam_ = (w['Old'] + w['Recent']) / 2
+subj = {'New': w['New'].rename('gc').reset_index(),
+        'Familiar': fam_.rename('gc').reset_index(),
+        'New − familiar': (w['New'] - fam_).rename('gc').reset_index()}
+
+# ---------- spline selections ----------
+sp = pd.read_csv(data_dir / 'ROIs_all_splines.csv', index_col=0)
+c = pd.read_csv(data_dir / 'ROIs_all_full_contrast_set.csv', index_col=0)
+sp['se'] = (sp.upper_ci - sp.lower_ci) / (2 * Z)
+sp['crit'] = ((sp.upper_ci_simul - sp.lower_ci_simul) / 2) / sp.se
+new_s = sp[sp.Memory_Stage == 'New'].assign(
+    est=lambda x: x.predicted_gc, sig=lambda x: (x.lower_ci_simul > 0) | (x.upper_ci_simul < 0))[['ROIs', 'Time', 'est', 'sig']]
+
+pv = sp.pivot_table(index=['ROIs', 'Time'], columns='Memory_Stage', values=['predicted_gc', 'se'])
+crit = sp.groupby(['ROIs', 'Memory_Stage']).crit.mean().unstack()
+se_or = c[c.Contrast == 'Old - Recent'].set_index(['ROIs', 'Time']).SE
+vo, vr = pv[('se', 'Old')] ** 2, pv[('se', 'Recent')] ** 2
+var = (vo + vr + 2 * (vo + vr - se_or ** 2) / 2) / 4
+assert (var >= 0).all()
+fam_s = pd.DataFrame({'est': (pv[('predicted_gc', 'Old')] + pv[('predicted_gc', 'Recent')]) / 2,
+                      'se': np.sqrt(var)}).reset_index()
+fam_s['crit'] = fam_s.ROIs.map(crit[['Old', 'Recent']].max(axis=1))
+fam_s['lower_simul'] = fam_s.est - fam_s.crit * fam_s.se
+fam_s['upper_simul'] = fam_s.est + fam_s.crit * fam_s.se
+fam_s['sig'] = (fam_s.lower_simul > 0) | (fam_s.upper_simul < 0)
+fam_s.to_csv(T / 'familiar_spline.csv', index=False)
+
+con = pd.read_csv(T / 'new_vs_familiar_spline.csv').rename(columns={'pooled_gc': 'est', 'sig_max': 'sig'})
+
+panels = ['New', 'Familiar', 'New − familiar']
+spl = {'New': new_s, 'Familiar': fam_s[['ROIs', 'Time', 'est', 'sig']], 'New − familiar': con[['ROIs', 'Time', 'est', 'sig']]}
+pairs = {p: split_pair(p) for p in subj['New'].ROIs.unique()}
+arrows, nets = {}, {}
+for p in panels:
+    raw_t = ttest(subj[p], ['ROIs', 'Time'], 'gc')
+    sel, n0 = select(spl[p], raw_t)
+    arrows[p] = sel
+    x = subj[p].merge(sel[['ROIs', 'Time']], on=['ROIs', 'Time'])
+    x['A'] = x.ROIs.map(lambda q: pairs[q][0]); x['B'] = x.ROIs.map(lambda q: pairs[q][1])
+    lg = pd.concat([x.assign(region=x.A, flow=x.gc), x.assign(region=x.B, flow=-x.gc)])
+    per = lg.groupby(['region', 'Time', 'subjID']).flow.mean().reset_index()
+    nt = ttest(per, ['region', 'Time'], 'flow')
+    nets[p] = nt[(nt.n >= 2) & nt.t.notna()]
+    tag = {'New': 'new', 'Familiar': 'familiar', 'New − familiar': 'new_minus_familiar'}[p]
+    sel.to_csv(T / f'three_panel_{tag}_selected_cells.csv', index=False)
+    nets[p].to_csv(T / f'three_panel_{tag}_region_netflow_stats.csv', index=False)
+    print(f'{p}: significant {n0} -> kept {len(sel)} time points, {sel.ROIs.nunique()} connections, '
+          f'per frame median {sel.groupby("Time").size().median():.0f}')
+
+# ---------- figure ----------
+times = np.sort(subj['New'].Time.unique())
+cmap = plt.get_cmap('RdBu_r'); nnorm = TwoSlopeNorm(0, -NMAX, NMAX)
+fig = plt.figure(figsize=(19.2, 6.9), dpi=100)
+axes = [fig.add_axes([0.005 + i * 0.333, 0.17, 0.325, 0.72]) for i in range(3)]
+face_reg = F.vreg[F.FACES_CTX[:, 0]]
+e = np.vstack([F.FACES_CTX[:, [0, 1]], F.FACES_CTX[:, [1, 2]], F.FACES_CTX[:, [2, 0]]])
+b = e[F.vlab[e[:, 0]] != F.vlab[e[:, 1]]]
+rb = F.vreg[b[:, 0]] != F.vreg[b[:, 1]]
+polys, subm = [], []
+TITLES = {'New': 'New', 'Familiar': 'Seen before  (Old + Recent)/2', 'New − familiar': 'New − seen before'}
+for ax, p in zip(axes, panels):
+    pc = mc.PolyCollection(F.XY[F.FACES_CTX], facecolors='0.92', edgecolors='none', antialiased=False, zorder=0)
+    ax.add_collection(pc); polys.append(pc)
+    ax.add_collection(mc.LineCollection(F.XY[b[~rb]], colors='w', linewidths=0.2, alpha=.6, zorder=1))
+    ax.add_collection(mc.LineCollection(F.XY[b[rb]], colors='0.45', linewidths=0.45, zorder=1))
+    ax.add_patch(FancyBboxPatch(SUB_BOX[:2], SUB_BOX[2], SUB_BOX[3], boxstyle='round,pad=2', fc='0.97', ec='0.5',
+                                lw=0.6, ls='--', zorder=1))
+    ax.text(SUB_BOX[0] + SUB_BOX[2] / 2, SUB_BOX[1] - 7, 'subcortical', ha='center', va='top', fontsize=7,
+            color='0.4', style='italic')
+    sm = {}
+    for r, xy in F.NODE.items():
+        if r in F.SUBCORT:
+            sm[r] = ax.plot(*xy, marker='s', ms=14, mfc='0.92', mec='0.3', mew=0.8, zorder=3)[0]
+        ax.plot(*xy, marker='o', ms=3, mfc='k', mec='w', mew=0.5, zorder=6)
+        ax.text(xy[0], xy[1] + 5 + (4 if r in F.SUBCORT else 0), ABBR[r], ha='center', va='bottom', fontsize=6.5,
+                zorder=7, path_effects=[pe.withStroke(linewidth=2, foreground='w')])
+    subm.append(sm)
+    ax.set_aspect('equal'); ax.axis('off')
+    ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
+    ax.set_title(TITLES[p], fontsize=15, fontweight='bold', pad=2)
+fig.text(0.5, 0.955, 'Net Granger causality: new vs seen-before images', ha='center', fontsize=15)
+fig.text(0.43, 0.04, 'Arrows: spline simultaneous band excludes 0, sign agrees with the raw mean, ≥3 consecutive time '
+         'points; direction & width from raw t across subjects (capped at 10). Seen before = (Old + Recent)/2.',
+         ha='center', fontsize=9, color='0.3')
+fig.text(0.43, 0.015, 'Region colour: t of the region’s mean signed GC over its arrowed connections (left, middle: red = '
+         'net output, blue = net input; right: red = more output / less input for New, blue = the reverse). Grey = no arrows.',
+         ha='center', fontsize=9, color='0.3')
+cax = fig.add_axes([0.80, 0.1, 0.15, 0.018])
+cb = fig.colorbar(plt.cm.ScalarMappable(norm=nnorm, cmap=cmap), cax=cax, orientation='horizontal')
+cb.set_label('region net flow t  (← input | output →)', fontsize=8); cb.ax.tick_params(labelsize=7)
+cb.ax.xaxis.set_label_position('top')
+tax = fig.add_axes([0.05, 0.11, 0.6, 0.012])
+tax.set_xlim(times[0], times[-1]); tax.set_ylim(0, 1); tax.set_yticks([]); tax.tick_params(labelsize=7)
+tax.set_facecolor('0.92')
+for sp_ in tax.spines.values(): sp_.set_visible(False)
+tbar = tax.barh(0.5, 0, height=1, left=times[0], color='0.3')[0]
+ttxt = fig.text(0.665, 0.116, '', fontsize=13, va='center', family='monospace')
+cnt = [ax.text(0.01, 0.99, '', transform=ax.transAxes, va='top', fontsize=8, color='0.3') for ax in axes]
+
+ga = {p: {t: v for t, v in arrows[p].groupby('Time')} for p in panels}
+gn = {p: {t: v.set_index('region').t for t, v in nets[p].groupby('Time')} for p in panels}
+tmp = Path(tempfile.mkdtemp())
+for fi, t in enumerate(times):
+    artists = []
+    for ax, p, pc, sm, ct in zip(axes, panels, polys, subm, cnt):
+        nt = gn[p].get(t, pd.Series(dtype=float))
+        rc = {r: (np.array(cmap(nnorm(np.clip(nt[r], -NMAX, NMAX))))[:3] * 0.85 + 0.15 if r in nt.index
+                  else np.array([.92, .92, .92])) for r in F.REGIONS}
+        fc = np.full((len(face_reg), 3), 0.92)
+        for i, r in enumerate(F.REGIONS):
+            fc[face_reg == i] = rc[r]
+        pc.set_facecolors(fc)
+        for r, mk in sm.items():
+            mk.set_markerfacecolor(rc[r])
+        dd = ga[p].get(t, arrows[p].iloc[:0]).assign(a=lambda z: z.t.abs()).sort_values('a')
+        for r in dd.itertuples():
+            a_, b_ = pairs[r.ROIs]
+            if r.t < 0: a_, b_ = b_, a_
+            lw = 0.8 + 3.2 * min(abs(r.t) / TMAX, 1)
+            ar = FancyArrowPatch(F.NODE[a_], F.NODE[b_], connectionstyle='arc3,rad=0.18',
+                                 arrowstyle=f'-|>,head_length={2.5 + lw:.1f},head_width={1.2 + lw * 0.6:.1f}',
+                                 lw=lw, color='0.12', alpha=0.85, shrinkA=4, shrinkB=5, zorder=5)
+            ax.add_patch(ar); artists.append(ar)
+        ct.set_text(f'{len(dd)} arrows')
+    tbar.set_width(t - times[0]); ttxt.set_text(f't = {t:.3f}')
+    fig.savefig(tmp / f'f{fi:03d}.png', dpi=100)
+    for a_ in artists: a_.remove()
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '4', '-i', str(tmp / 'f%03d.png'),
+                '-vf', 'tpad=stop_mode=clone:stop_duration=2,pad=ceil(iw/2)*2:ceil(ih/2)*2',
+                '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', str(out)], check=True)
+shutil.copy(tmp / f'f{len(times) // 2:03d}.png', out.with_suffix('.png'))
+print('wrote', out)

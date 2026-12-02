@@ -10,6 +10,7 @@ Values are signed net GC: for an ROI pair `A-B`, positive = net A→B, negative 
 |---|---|
 | `gc_hybrid_qc_netflow.mp4` | Condition-specific: three panels, New – Recent – Old |
 | `gc_pooled_spline_netflow.mp4` | Stage-independent: one panel, stages combined |
+| `gc_new_vs_seen_before_3panel.mp4` | Three panels: New \| seen before = (Old + Recent)/2 \| New − seen before. Same hybrid rules in every panel |
 | `gc_new_vs_familiar_netflow.mp4` | Contrast New − (Old + Recent)/2: one panel; arrow A→B = net A→B GC larger for new images |
 | `gc_new_vs_familiar_direction.mp4` | Same connections, drawn in the familiar flow direction: red = strengthened for New, blue = weakened, grey dashed = familiar direction unclear (\|t\| < 1). Region glyph: left = output change, right = input change |
 | `region_timeline_new_vs_familiar_direction.png` | Region × time: output change (as familiar sender) and input change (as familiar receiver) for New vs familiar |
@@ -82,6 +83,7 @@ bash flatmap_movies/run_all.sh            # extracts ROIs_all_splines.7z to flat
 | `raw_stats.py` | Subject-level t statistics from the raw data |
 | `pooled_spline.py` | Pooled spline and its bands |
 | `new_vs_familiar.py` | Merged contrast New − (Old+Recent)/2 = mean of New−Old and New−Recent; SE exact from the contrast SEs, Cov = (SE²(N−O) + SE²(N−R) − SE²(O−R))/2; simultaneous band with the larger of the two contrasts' critical values |
+| `three_panel_movie.py` | Three-panel movie. The seen-before spline is the mean of the Old and Recent curves, with Var = (Var_O + Var_R + 2 Cov_OR)/4 and Cov_OR from the Old−Recent contrast SE (stage SEs approximate, as for the pooled spline) |
 | `new_vs_familiar_direction.py` | Strengthened / weakened split and per-region output / input change (movie + region × time plot) |
 | `make_netflow_movie.py` | Condition-specific movie (modes `raw`, `hybrid`, `hybrid_qc`) |
 | `make_pooled_movie.py` | Single-panel movies: `pooled_spline`, `new_vs_familiar` (raw: per subject New − (Old+Recent)/2), default `any_stage` |
