@@ -33,8 +33,8 @@ still of the middle frame sits next to each movie.
 - **Region colour, duration rule:** a region's colour must keep the same sign for ≥3 consecutive
   time points. Shorter same-sign stretches are shown grey (e.g. a single positive time point before a
   long negative stretch).
-- **Region colour, edge-peak rule (three-panel movie and its region × time plot only):** in all three
-  panels, a region's same-sign window whose peak |t| is at t = 0 or t = 1.0 is trimmed from that edge
+- **Region colour, edge-peak rule (three-panel, pooled and condition-specific outputs):** in every
+  panel, a region's same-sign window whose peak |t| is at t = 0 or t = 1.0 is trimmed from that edge
   up to the first trough of |t|; the rest is kept if still ≥3 time points.
 - **Arrow anchors:** the point of each region furthest from all of its borders. Amygdala and
   hippocampus are shown in a separate "subcortical" box.
@@ -45,6 +45,9 @@ still of the middle frame sits next to each movie.
 1. The stage's spline simultaneous band (`lower_ci_simul`/`upper_ci_simul`) excludes 0.
 2. The spline sign agrees with the raw grand-mean sign at that time point.
 3. The remaining time points form a run of ≥3 consecutive time points (~94 ms).
+4. Edge peaks: a window whose peak |estimate/SE| is at t = 0 or t = 1.0 is trimmed from that edge up to
+   the first trough of |estimate/SE|; the rest is kept if still ≥3 time points (stage SE from the
+   pointwise CI).
 
 **Pooled movie (`gc_pooled_spline_netflow.mp4`):**
 - The data are each subject's GC averaged over the three stages.
@@ -52,7 +55,8 @@ still of the middle frame sits next to each movie.
 - Its SE combines the stage variances with the covariances between stages. The covariances are
   recovered from the contrast SEs, using SE(A−B)² = Var A + Var B − 2 Cov(A, B).
 - The simultaneous band uses the largest of the three stages' critical values (conservative).
-- The same sign rule and ≥3-consecutive-time-point rule as above are then applied.
+- The same sign rule, ≥3-consecutive-time-point rule and edge-peak trimming as above are then applied
+  (pooled SE for |estimate/SE|).
 
 **Approximations in the pooled spline:**
 - Stage SEs are taken from the pointwise CIs, which are slightly asymmetric (~1%).

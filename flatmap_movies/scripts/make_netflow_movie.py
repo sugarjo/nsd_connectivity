@@ -31,7 +31,7 @@ MODE = sys.argv[4] if len(sys.argv) > 4 else 'raw'      # raw | hybrid | hybrid_
 
 F.place_subcortical((185, -150), (135, -150))
 SUB_BOX = (110, -168, 100, 36)
-from make_movie_helpers import ABBR, split_pair, drop_short_region_runs  # noqa: E402
+from make_movie_helpers import ABBR, split_pair, drop_short_region_runs, trim_arrow_edge_peaks, trim_region_edge_peaks  # noqa: E402
 
 # ---------- region net-flow statistics ----------
 d = pd.read_csv(data_dir / 'ROIs_all_data_used.csv', index_col=0)
@@ -62,7 +62,8 @@ if HYBRID:
     sp = pd.read_csv(data_dir / 'ROIs_all_splines.csv', index_col=0).rename(columns={'Memory_Stage': 'panel'})
     sp['strong'] = (sp.lower_ci_simul > 0) | (sp.upper_ci_simul < 0)
     sp['sel'] = sp['strong']          # simultaneous band only (arrows and region colours)
-    arr = arr.merge(sp[['panel', 'ROIs', 'Time', 'predicted_gc', 'sel', 'strong']],
+    sp['spline_se'] = (sp.upper_ci - sp.lower_ci) / (2 * 1.959964)   # stage SE from pointwise CI
+    arr = arr.merge(sp[['panel', 'ROIs', 'Time', 'predicted_gc', 'sel', 'strong', 'spline_se']],
                     on=['panel', 'ROIs', 'Time'], how='inner', validate='1:1')
     arr['disagree'] = np.sign(arr.t) != np.sign(arr.predicted_gc)
     if QC:
@@ -78,6 +79,10 @@ if HYBRID:
         run_id = (new_run & arr.sel).cumsum().where(arr.sel)
         run_len = run_id.map(run_id.value_counts())
         arr['sel'] = arr.sel & (run_len >= MIN_RUN)
+        # edge-peak rule: windows peaking at t=0 / t=1.0 trimmed from the edge to the first trough of |est/SE|
+        T0, T1 = arr.Time.min(), arr.Time.max()
+        kept = trim_arrow_edge_peaks(arr[arr.sel], ['panel', 'ROIs'], 'predicted_gc', 'spline_se', T0, T1)
+        arr['sel'] = arr.set_index(['panel', 'ROIs', 'Time']).index.isin(kept.set_index(['panel', 'ROIs', 'Time']).index)
         k = arr[arr.sel]
         print(f'QC: significant {n0} -> sign-agree {n1} -> run>={MIN_RUN}: {len(k)} time points; '
               f'{k.ROIs.nunique()} connections, {k.groupby(["panel", "ROIs"]).ngroups} connection x stage')
@@ -92,6 +97,8 @@ if HYBRID:
     net['t'] = (net['mean'] / net.se).where(net.se > 0)
     net['p'] = 2 * stats.t.sf(net.t.abs(), net.n - 1)
     net = drop_short_region_runs(net[(net.n >= 2) & net.t.notna()], keys=('region', 'Memory_Stage'))   # same-sign runs >= 3
+    if QC:
+        net = trim_region_edge_peaks(net, ('region', 'Memory_Stage'), T0, T1)
     net.to_csv(stats_dir / 'hybrid_region_netflow_stats.csv', index=False)
     print('hybrid region cells coloured: %d, subjects per region median %d' % (len(net), net.n.median()))
     s_ = arr[arr.sel]
@@ -173,7 +180,7 @@ tmp = Path(tempfile.mkdtemp())
 for fi, t in enumerate(times):
     artists = []
     for ax, p, pc, sm, ct in zip(axes, panels, polys, sub_marks, cnt):
-        nt = gn[(p, t)]
+        nt = gn.get((p, t), pd.Series(dtype=float))
         rc = {r: (np.array(ncmap(nnorm(np.clip(nt[r], -NMAX, NMAX))))[:3] * 0.85 + 0.15 if r in nt.index and np.isfinite(nt[r])
                   else np.array([.92, .92, .92])) for r in F.REGIONS}
         fc = np.full((len(face_reg), 3), 0.92)

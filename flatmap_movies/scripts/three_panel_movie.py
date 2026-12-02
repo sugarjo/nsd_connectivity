@@ -34,7 +34,7 @@ from matplotlib.lines import Line2D
 
 sys.path.insert(0, str(Path(__file__).parent))
 import flatmap as F
-from make_movie_helpers import ABBR, split_pair, drop_short_region_runs
+from make_movie_helpers import ABBR, split_pair, drop_short_region_runs, trim_edge_peaks, trim_region_edge_peaks
 
 data_dir, T, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 Z, MIN_RUN, TMAX, NMAX = 1.959964, 3, 10.0, 5.0
@@ -47,37 +47,6 @@ def ttest(df, keys, col):
     o['se'] = o.sd / np.sqrt(o.n)
     o['t'] = (o['mean'] / o.se).where(o.se > 0)
     return o
-
-
-def trim_edge_peaks(df, win_col, val_col, t0, t1, min_run=MIN_RUN):
-    """For each window (rows sharing win_col, sorted by Time) whose largest |val| is at t0 or t1, remove the
-    time points from that edge inwards up to (not including) the first trough of |val| (first local minimum
-    moving away from the edge); if |val| declines throughout, the whole window goes. Remaining parts shorter
-    than min_run are removed too. Returns (boolean keep mask aligned to df.index, list of (window, removed_rows))."""
-    keep = pd.Series(True, index=df.index)
-    removed = []
-    for w, g in df.sort_values('Time').groupby(win_col):
-        v = g[val_col].abs().values
-        pk = int(np.argmax(v))
-        tt = g.Time.values
-        if np.isclose(tt[pk], t0):
-            i = pk
-            while i + 1 < len(v) and v[i + 1] < v[i]:
-                i += 1
-            cut = g.index[:i] if i + 1 < len(v) else g.index    # trough at i (kept) unless end reached
-        elif np.isclose(tt[pk], t1):
-            i = pk
-            while i - 1 >= 0 and v[i - 1] < v[i]:
-                i -= 1
-            cut = g.index[i + 1:] if i > 0 else g.index
-        else:
-            continue
-        rest = g.index.difference(cut)
-        if len(rest) < min_run:
-            cut = g.index
-        keep[cut] = False
-        removed.append((w, g.loc[cut]))
-    return keep, removed
 
 
 def select(spl, raw_t, edge_rule=False):
@@ -189,15 +158,8 @@ for p in ['New \u2212 familiar', 'New', 'Familiar']:          # contrast first: 
 # largest |t| is at t = 0 or t = 1.0 is trimmed from that edge to the first trough of |t| (see trim_edge_peaks).
 t_first, t_last = times_all[0], times_all[-1]
 for p in panels:
-    n = nets[p].sort_values(['region', 'Time']).reset_index(drop=True)
-    new = (n.region != n.region.shift()) | (n.Time.diff() > 0.03125 * 1.5) | (np.sign(n.t) != np.sign(n.t.shift()))
-    n['win'] = new.cumsum()
-    keep, removed = trim_edge_peaks(n, 'win', 't', t_first, t_last)
-    for w, rows in removed:
-        g = n[n.win == w]
-        print(f'  {p}: region edge-peak trim: {g.region.iloc[0]}  window {g.Time.min() * 1000:.0f}-{g.Time.max() * 1000:.0f} ms, '
-              f'removed {rows.Time.min() * 1000:.0f}-{rows.Time.max() * 1000:.0f} ms' + (' (whole window)' if len(rows) == len(g) else ''))
-    nets[p] = n[keep].drop(columns='win')
+    print(f'  {p}:')
+    nets[p] = trim_region_edge_peaks(nets[p], ('region',), t_first, t_last)
     tag = {'New': 'new', 'Familiar': 'familiar', CON_: 'new_minus_familiar'}[p]
     nets[p].to_csv(T / f'three_panel_{tag}_region_netflow_stats.csv', index=False)
 

@@ -22,7 +22,7 @@ from matplotlib.lines import Line2D
 
 sys.path.insert(0, str(Path(__file__).parent))
 import flatmap as F
-from make_movie_helpers import ABBR, split_pair, drop_short_region_runs
+from make_movie_helpers import ABBR, split_pair, drop_short_region_runs, trim_arrow_edge_peaks, trim_region_edge_peaks
 
 data_dir, stats_dir, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 F.place_subcortical((185, -150), (135, -150))
@@ -59,7 +59,8 @@ MIN_RUN = 3
 if POOLED_SPLINE:
     # ---------- selection: pooled spline (mean of 3 stage curves), simultaneous band with max stage crit ----------
     P = pd.read_csv(stats_dir / f'{PREFIX}_spline.csv')
-    a = pair_t.merge(P[['ROIs', 'Time', 'pooled_gc', 'sig_max']], on=['ROIs', 'Time'], how='inner', validate='1:1')
+    a = pair_t.merge(P[['ROIs', 'Time', 'pooled_gc', 'sig_max', 'se']].rename(columns={'se': 'spline_se'}),
+                     on=['ROIs', 'Time'], how='inner', validate='1:1')
     a['spline_sign'] = np.sign(a.pooled_gc)
     a['disagree'] = np.sign(a.t) != a.spline_sign
     n0 = int(a.sig_max.sum())
@@ -71,6 +72,10 @@ if POOLED_SPLINE:
     run_id = (new_run & a.sel).cumsum().where(a.sel)
     a['sel'] = a.sel & (run_id.map(run_id.value_counts()) >= MIN_RUN)
     arr = a[a.sel].copy()
+    EDGE = MODE == 'pooled_spline'          # edge-peak trimming (not used for the contrast mode)
+    if EDGE:
+        T0, T1 = a.Time.min(), a.Time.max()
+        arr = trim_arrow_edge_peaks(arr, ['ROIs'], 'pooled_gc', 'spline_se', T0, T1)
     arr['nst'] = 3                     # uniform (dark) arrows in this mode
     arr['disagree'] = False
     arr.to_csv(stats_dir / f'{PREFIX}_spline_selected_cells.csv', index=False)
@@ -95,6 +100,8 @@ long = long.merge(arr[['ROIs', 'Time']], on=['ROIs', 'Time'], how='inner')
 per_subj = long.groupby(['region', 'Time', 'subjID']).flow.mean().reset_index()
 net = ttest(per_subj, ['region', 'Time'], 'flow')
 net = drop_short_region_runs(net[(net.n >= 2) & net.t.notna()])   # same-sign runs >= 3 time points
+if POOLED_SPLINE and EDGE:
+    net = trim_region_edge_peaks(net, ('region',), T0, T1)
 net.to_csv(stats_dir / ('new_vs_familiar_region_netflow_stats.csv' if NVF else 'pooled_region_netflow_stats.csv'), index=False)
 
 # ---------- figure ----------
