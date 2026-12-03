@@ -8,7 +8,7 @@ initial receivers; within each group by onset time (first time point with a sele
 Row order ('peak'): role = sign of t at the region's peak (largest |t|); senders first, then
 receivers; within each group by peak time.
 
-usage: python region_timeline.py <tables_dir> <out.png> [onset|peak]
+usage: python region_timeline.py <tables_dir> <out.png> [onset|peak] [raw|spline|spline_indep]
 """
 import sys
 from pathlib import Path
@@ -19,8 +19,10 @@ from matplotlib.colors import TwoSlopeNorm, ListedColormap
 
 tables, out = Path(sys.argv[1]), Path(sys.argv[2])
 ORDER = sys.argv[3] if len(sys.argv) > 3 else 'onset'   # onset | peak
-net = pd.read_csv(tables / 'pooled_region_netflow_stats.csv')
-NMAX = 5.0
+VALUES = sys.argv[4] if len(sys.argv) > 4 else 'raw'     # raw | spline | spline_indep
+SPL = VALUES in ('spline', 'spline_indep')
+net = pd.read_csv(tables / ('pooled_region_netflow_stats.csv' if not SPL else f'pooled_{VALUES}_region_netflow_stats.csv'))
+NMAX = 6.0 if SPL else 5.0   # spline z runs on a narrower range than raw t
 LABEL = {  # data labels, with the Glasser-based meaning added where the label is misleading
     'Angular gyrus': 'Angular gyrus label (PF/PFm: posterior SMG)',
     'Posterior Parietal Group': 'Posterior Parietal Group (PG: angular gyrus)',
@@ -70,14 +72,18 @@ ax.tick_params(axis='x', labelsize=8)
 ax.set_xlabel('Time after image onset (ms)', fontsize=9)
 for s in ['top', 'right']:
     ax.spines[s].set_visible(False)
-fig.text(0.02, 1 - 0.3 / H, 'Net sender / receiver over time, all memory stages combined', fontsize=11, va='center')
+fig.text(0.02, 1 - 0.3 / H, 'Net sender / receiver over time, all memory stages combined' + (' (spline values)' if SPL else ''),
+         fontsize=11, va='center')
 
 cax = fig.add_axes([0.66, 1 - 0.72 / H, 0.22, 0.09 / H])
 cb = fig.colorbar(pcm, cax=cax, orientation='horizontal')
-cb.set_label('net flow t  (← receiver | sender →)', fontsize=7.5)
+cb.set_label({'spline_indep': 'spline z, independence', 'spline': 'mean spline z'}.get(VALUES, 'net flow t') + '  (← receiver | sender →)', fontsize=7.5)
 cb.ax.tick_params(labelsize=7, pad=1); cb.ax.xaxis.set_ticks_position('top'); cb.ax.xaxis.set_label_position('top')
-fig.text(0.01, 0.12 / H, 'Colour: t across subjects of each region’s mean signed GC over its pooled-spline-selected '
-         'connections (capped at ±5). Grey: no selected connections.', fontsize=6.8, color='0.35')
+fig.text(0.01, 0.12 / H, ({'spline_indep': 'Colour: spline z of the region’s mean signed pooled-spline estimate over its selected '
+                            'connections, SE assuming independent connections ',
+                            'spline': 'Colour: mean signed pooled-spline z of the region’s selected connections '}.get(VALUES,
+                           'Colour: t across subjects of each region’s mean signed GC over its pooled-spline-selected connections '))
+         + f'(capped at ±{NMAX:g}). Grey: no selected connections.', fontsize=6.8, color='0.35')
 fig.savefig(out)
 o = order.assign(onset_ms=(order.onset * 1000).round(0), peak_ms=(order.peak * 1000).round(0))[['role', 'onset_ms', 'first', 'peak_ms', 'peak_t']]
 o.to_csv(out.with_suffix('.csv'))
