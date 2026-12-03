@@ -1,0 +1,324 @@
+region,Time,t,n
+Amygdala,0.84375,3.046557967019407,1
+Amygdala,0.875,3.642142937726219,1
+Amygdala,0.90625,4.091498529066409,1
+Amygdala,0.9375,4.369601570492923,1
+Amygdala,0.96875,4.462255392036663,1
+Amygdala,1.0,4.373578228508669,1
+Anterior Insula,0.21875,-2.9256649363351452,1
+Anterior Insula,0.25,-3.3920413147324733,1
+Anterior Insula,0.28125,-3.9793980221957836,1
+Anterior Insula,0.3125,-4.54909460297934,1
+Anterior Insula,0.34375,-4.7127992846774305,1
+Anterior Insula,0.375,-4.594962866640685,1
+Anterior Insula,0.40625,-4.1353900701764825,1
+Anterior Insula,0.4375,-3.5155994311085883,1
+Anterior Insula,0.46875,-2.9418363319678096,1
+Anterior cingulate cortex,0.0,3.096318383955928,1
+Anterior cingulate cortex,0.03125,3.210205070343811,2
+Anterior cingulate cortex,0.0625,3.4238028119722728,2
+Anterior cingulate cortex,0.09375,3.753602395634687,1
+Anterior cingulate cortex,0.125,3.483723851209522,1
+Anterior cingulate cortex,0.15625,3.0304474746654138,1
+Anterior cingulate cortex,0.625,-2.8539193619154086,1
+Anterior cingulate cortex,0.65625,-3.065543443892268,1
+Anterior cingulate cortex,0.6875,-3.1978231626846587,1
+Anterior cingulate cortex,0.71875,-3.270136045887258,1
+Anterior cingulate cortex,0.75,-3.2048887460250564,1
+Anterior cingulate cortex,0.78125,-2.93941611922253,1
+Anterior cingulate cortex,0.84375,-3.046557967019407,1
+Anterior cingulate cortex,0.875,-3.642142937726219,1
+Anterior cingulate cortex,0.90625,-4.091498529066409,1
+Anterior cingulate cortex,0.9375,-4.369601570492923,1
+Anterior cingulate cortex,0.96875,-4.462255392036663,1
+Anterior cingulate cortex,1.0,-4.373578228508669,1
+Auditory Cortical Complex,0.09375,-2.3872662212390106,1
+Auditory Cortical Complex,0.125,-2.4238917712682433,1
+Auditory Cortical Complex,0.15625,-2.4603403171147162,1
+Auditory Cortical Complex,0.1875,-2.496039916265444,1
+Auditory Cortical Complex,0.21875,-2.5302490710531154,1
+Auditory Cortical Complex,0.25,-2.5620252098104337,1
+Auditory Cortical Complex,0.28125,-2.5902060214434632,1
+Auditory Cortical Complex,0.3125,-2.613406134631456,1
+Auditory Cortical Complex,0.34375,-2.6300273499963818,1
+Auditory Cortical Complex,0.375,-2.6382886821450358,1
+Auditory Cortical Complex,0.40625,-2.6362976123941153,1
+Auditory Cortical Complex,0.4375,-2.622182727732694,1
+Auditory Cortical Complex,0.46875,-2.5942793543480014,1
+Auditory Cortical Complex,0.5,-2.5513347261083346,1
+Auditory Cortical Complex,0.53125,-2.492702838846768,1
+Auditory Cortical Complex,0.625,3.539560861661003,1
+Auditory Cortical Complex,0.65625,3.4646528645874133,1
+Auditory Cortical Complex,0.6875,3.37862996359587,1
+Auditory Cortical Complex,0.71875,3.2828658985555714,1
+Auditory Cortical Complex,0.75,3.1622750532964736,1
+Auditory Cortical Complex,0.78125,2.909645394359786,1
+Dorsolateral prefrontal cortex,0.28125,-2.992518122707438,1
+Dorsolateral prefrontal cortex,0.3125,-3.3614769225394605,1
+Dorsolateral prefrontal cortex,0.34375,-3.5502533421911147,1
+Dorsolateral prefrontal cortex,0.375,-3.6287675181539876,1
+Dorsolateral prefrontal cortex,0.40625,-0.40371940934880035,2
+Dorsolateral prefrontal cortex,0.4375,-0.34971328996704787,2
+Dorsolateral prefrontal cortex,0.46875,-0.29045890748298264,2
+Dorsolateral prefrontal cortex,0.5,-0.22814879299673985,2
+Dorsolateral prefrontal cortex,0.53125,1.0868548338894228,3
+Dorsolateral prefrontal cortex,0.5625,0.23610881533344108,4
+Dorsolateral prefrontal cortex,0.59375,0.4326331730163624,2
+Dorsolateral prefrontal cortex,0.625,0.21567006541461353,2
+Dorsolateral prefrontal cortex,0.65625,2.9005301850999103,1
+Early Visual Cortex,0.0625,-2.9636618924505136,1
+Early Visual Cortex,0.09375,-3.38012560011054,1
+Early Visual Cortex,0.125,-3.3689698300252093,1
+Early Visual Cortex,0.15625,-3.034739330642147,1
+Early Visual Cortex,0.21875,-3.2165887043437027,1
+Early Visual Cortex,0.25,-3.5343866028535187,1
+Early Visual Cortex,0.28125,-3.7387751573660575,1
+Early Visual Cortex,0.3125,-3.860335562396896,1
+Early Visual Cortex,0.34375,-3.903015548842647,1
+Early Visual Cortex,0.375,-3.8562451098739614,1
+Early Visual Cortex,0.40625,-3.708816180540824,1
+Early Visual Cortex,0.4375,-3.445371360319112,1
+Early Visual Cortex,0.46875,-0.07473701197573224,2
+Early Visual Cortex,0.5,3.14089938180058,1
+Early Visual Cortex,0.53125,3.269208139284471,1
+Early Visual Cortex,0.5625,3.359637748948218,1
+Early Visual Cortex,0.59375,3.4137668723989747,1
+Early Visual Cortex,0.625,3.42379600453949,1
+Early Visual Cortex,0.65625,3.375950410880173,1
+Early Visual Cortex,0.6875,3.2694409140834035,1
+Early Visual Cortex,0.71875,3.1190939355002,1
+Early Visual Cortex,0.75,2.917393013942585,1
+Entorhinal Complex,0.25,-3.5721907183273696,1
+Entorhinal Complex,0.28125,-0.609893434225943,2
+Entorhinal Complex,0.3125,-0.38182439187091877,2
+Entorhinal Complex,0.34375,3.5502533421911147,1
+Entorhinal Complex,0.375,3.6287675181539876,1
+Entorhinal Complex,0.40625,3.744829699918147,1
+Entorhinal Complex,0.4375,3.8640654716901937,1
+Entorhinal Complex,0.46875,3.816329017830343,1
+Entorhinal Complex,0.5,3.611718471904134,1
+Entorhinal Complex,0.53125,3.3303323246169794,1
+Entorhinal Complex,0.5625,2.9938666151359836,1
+Entorhinal Complex,0.625,3.151320585741813,1
+Entorhinal Complex,0.65625,3.573633088257405,1
+Entorhinal Complex,0.6875,3.811115903264738,1
+Entorhinal Complex,0.71875,3.8401412088527467,1
+Entorhinal Complex,0.75,3.6585545018937973,1
+Entorhinal Complex,0.78125,3.285764476875723,1
+Hippocampus,0.3125,-3.3411245467171327,1
+Hippocampus,0.34375,-3.4675165111095123,1
+Hippocampus,0.375,-3.357901614026177,1
+Hippocampus,0.40625,-1.133342938817022,3
+Hippocampus,0.4375,-0.18306830219841774,4
+Hippocampus,0.46875,0.0582656619966081,4
+Hippocampus,0.5,0.13710186528854185,4
+Hippocampus,0.53125,0.22622975301060266,4
+Hippocampus,0.5625,0.947862283491267,5
+Hippocampus,0.59375,2.0178548422248404,4
+Hippocampus,0.625,1.8792258748284185,4
+Hippocampus,0.65625,1.8261998894788336,4
+Hippocampus,0.6875,3.40312579581212,3
+Hippocampus,0.71875,3.401417087614544,3
+Hippocampus,0.75,1.5648250746147896,3
+Hippocampus,0.78125,1.5161193693518609,3
+Hippocampus,0.8125,0.766290699814937,2
+IT Cortex,0.21875,2.9256649363351452,1
+IT Cortex,0.25,3.3920413147324733,1
+IT Cortex,0.28125,3.9793980221957836,1
+IT Cortex,0.3125,4.54909460297934,1
+IT Cortex,0.34375,4.7127992846774305,1
+IT Cortex,0.375,4.594962866640685,1
+IT Cortex,0.40625,4.1353900701764825,1
+IT Cortex,0.4375,3.5155994311085883,1
+IT Cortex,0.46875,2.9418363319678096,1
+Inferior Frontal Cortex,0.25,3.5721907183273696,1
+Inferior Frontal Cortex,0.28125,4.212304991159324,1
+Inferior Frontal Cortex,0.3125,4.125125706281298,1
+Inferior Parietal Cortex,0.0625,2.9636618924505136,1
+Inferior Parietal Cortex,0.09375,2.883695910674775,2
+Inferior Parietal Cortex,0.125,2.8964308006467263,2
+Inferior Parietal Cortex,0.15625,2.747539823878432,2
+Inferior Parietal Cortex,0.1875,2.496039916265444,1
+Inferior Parietal Cortex,0.21875,2.5302490710531154,1
+Inferior Parietal Cortex,0.25,-0.3161763286438193,2
+Inferior Parietal Cortex,0.28125,-0.4074731200638144,2
+Inferior Parietal Cortex,0.3125,-0.35644798097812624,2
+Inferior Parietal Cortex,0.34375,-0.1601524190921666,2
+Inferior Parietal Cortex,0.375,2.6382886821450358,1
+Inferior Parietal Cortex,0.40625,2.6362976123941153,1
+Inferior Parietal Cortex,0.4375,2.9749623804481047,2
+Inferior Parietal Cortex,0.46875,3.102874776207684,2
+Inferior Parietal Cortex,0.5,3.0963911531014965,2
+Inferior Parietal Cortex,0.53125,3.1601352932215097,3
+Inferior Parietal Cortex,0.5625,3.528919077034495,2
+Inferior Parietal Cortex,0.59375,3.318132858650725,2
+Inferior Parietal Cortex,0.625,3.4581405403361423,1
+Inferior Parietal Cortex,0.65625,3.1172322372391945,1
+Inferior Parietal Cortex,0.6875,2.8327859142507217,1
+Para_Hippocampal Gyrus,0.0,-3.096318383955928,1
+Para_Hippocampal Gyrus,0.03125,-3.1727246278900436,1
+Para_Hippocampal Gyrus,0.0625,-3.1617445148750454,1
+Para_Hippocampal Gyrus,0.28125,0.14167642677061965,2
+Para_Hippocampal Gyrus,0.3125,3.6007300545570144,2
+Para_Hippocampal Gyrus,0.34375,3.6852660299760798,2
+Para_Hippocampal Gyrus,0.375,3.656796163947883,3
+Para_Hippocampal Gyrus,0.40625,3.719136421329132,3
+Para_Hippocampal Gyrus,0.4375,3.468471124858862,3
+Para_Hippocampal Gyrus,0.46875,3.0562072365010367,1
+Para_Hippocampal Gyrus,0.53125,2.862125448458734,1
+Para_Hippocampal Gyrus,0.5625,3.129490551539451,2
+Para_Hippocampal Gyrus,0.59375,3.4443732389620285,2
+Para_Hippocampal Gyrus,0.625,0.07114142021174685,4
+Para_Hippocampal Gyrus,0.65625,-1.1012048988549823,3
+Para_Hippocampal Gyrus,0.6875,-1.3719307383217092,3
+Para_Hippocampal Gyrus,0.71875,-3.561503553704159,2
+Para_Hippocampal Gyrus,0.75,-3.4104147775951352,2
+Para_Hippocampal Gyrus,0.78125,-3.097704935617754,2
+Parainsular Cortex,0.5,-2.859400028238707,1
+Parainsular Cortex,0.53125,-3.0043407510160347,1
+Parainsular Cortex,0.5625,-3.1578493747944365,1
+Parainsular Cortex,0.59375,-3.3336752104820526,1
+Parainsular Cortex,0.625,-3.4880291573270044,1
+Parainsular Cortex,0.65625,-3.227691580033671,2
+Parainsular Cortex,0.6875,-3.3567099084995107,2
+Parainsular Cortex,0.71875,-3.3012605035517666,2
+Parainsular Cortex,0.75,-3.747396062877905,1
+Parainsular Cortex,0.78125,-3.8424263711664373,1
+Parainsular Cortex,0.8125,-3.693236681365211,1
+Parainsular Cortex,0.84375,-3.2689232206952936,1
+Parainsular Cortex,0.875,-2.8318130061053,1
+Posterior Insula,0.0,-3.7216582051093527,1
+Posterior Insula,0.03125,-3.6680985521704983,2
+Posterior Insula,0.0625,-3.960328995222521,2
+Posterior Insula,0.09375,-3.976121456178146,2
+Posterior Insula,0.125,-3.7242937904468407,2
+Posterior Insula,0.15625,-3.306365620511734,2
+Posterior Insula,0.1875,-3.097849027428258,1
+Posterior Parietal Group,0.375,-0.32432224982497915,2
+Posterior Parietal Group,0.40625,-0.42589426742240977,2
+Posterior Parietal Group,0.4375,-1.0932634231886966,3
+Posterior Parietal Group,0.46875,-1.1154357327991937,3
+Posterior Parietal Group,0.5,-1.0301224478939168,3
+Posterior Parietal Group,0.53125,-3.1271558100998815,1
+Posterior Parietal Group,0.5625,-3.3280292763511485,1
+Posterior Parietal Group,0.59375,-3.5098121171879995,1
+Posterior Parietal Group,0.625,-3.6698950335796012,1
+Posterior Parietal Group,0.65625,-3.8068189043099876,1
+Posterior Parietal Group,0.6875,-3.9202949162982903,1
+Posterior Parietal Group,0.71875,-4.01106963272026,1
+Posterior Parietal Group,0.75,-4.080695338105136,1
+Posterior Parietal Group,0.78125,-4.131266668879887,1
+Posterior Parietal Group,0.8125,-4.165165327906055,1
+Posterior Parietal Group,0.84375,-4.1848467804133564,1
+Posterior Parietal Group,0.875,-4.192686485954184,1
+Posterior Parietal Group,0.90625,-4.190874312387218,1
+Posterior Parietal Group,0.9375,-4.181344334410823,1
+Posterior Parietal Group,0.96875,-4.165748737296979,1
+Posterior Parietal Group,1.0,-4.145478060974967,1
+Premotor Cortex,0.0,3.7216582051093527,1
+Premotor Cortex,0.03125,4.088511591543418,1
+Premotor Cortex,0.0625,4.234796881375542,1
+Premotor Cortex,0.09375,4.198640516721604,1
+Premotor Cortex,0.125,-0.10344980714653573,2
+Premotor Cortex,0.15625,-1.0233155592346694,2
+Premotor Cortex,0.1875,-1.7242477429759977,2
+Premotor Cortex,0.21875,-6.843213574476764,1
+Premotor Cortex,0.25,-6.564058221765638,1
+Premotor Cortex,0.28125,-5.771889200869329,1
+Premotor Cortex,0.3125,-4.659208893337009,1
+Premotor Cortex,0.34375,-3.579028909405827,1
+Premotor Cortex,0.625,3.1972256632517237,1
+Premotor Cortex,0.65625,3.4433833027534155,1
+Premotor Cortex,0.6875,3.179199535051016,1
+Primary Motor Cortex,0.6875,3.102969219189866,1
+Primary Motor Cortex,0.71875,3.387442300017007,1
+Primary Motor Cortex,0.75,3.5687514846573203,1
+Primary Motor Cortex,0.78125,3.6466514729334043,1
+Primary Motor Cortex,0.8125,3.627925785257577,1
+Primary Motor Cortex,0.84375,3.479498352813289,1
+Primary Motor Cortex,0.875,3.1479659847230637,1
+Primary Somatosensory Cortex,0.21875,3.2593411385297664,1
+Primary Somatosensory Cortex,0.25,3.724114771571132,1
+Primary Somatosensory Cortex,0.28125,3.455422303824818,1
+Primary Somatosensory Cortex,0.625,2.8539193619154086,1
+Primary Somatosensory Cortex,0.65625,3.065543443892268,1
+Primary Somatosensory Cortex,0.6875,3.1978231626846587,1
+Primary Somatosensory Cortex,0.71875,3.270136045887258,1
+Primary Somatosensory Cortex,0.75,3.2048887460250564,1
+Primary Somatosensory Cortex,0.78125,2.93941611922253,1
+Superior Parietal Cortex,0.21875,3.2460779692809476,1
+Superior Parietal Cortex,0.25,3.877356997053932,1
+Superior Parietal Cortex,0.28125,4.036031526278404,1
+Superior Parietal Cortex,0.3125,3.607282882543145,1
+Superior Parietal Cortex,0.375,3.4705285020297336,1
+Superior Parietal Cortex,0.40625,3.8204334264752373,1
+Superior Parietal Cortex,0.4375,0.2646043784275083,2
+Superior Parietal Cortex,0.46875,0.8229069051558767,3
+Superior Parietal Cortex,0.5,0.6652893863206543,3
+Superior Parietal Cortex,0.53125,-0.45414514971413555,2
+Superior Parietal Cortex,0.5625,-0.2806682908120748,2
+Superior Parietal Cortex,0.59375,-0.08931784607979143,2
+Superior Parietal Cortex,0.75,2.6925523414717567,1
+Superior Parietal Cortex,0.78125,2.665919030937683,1
+Superior Parietal Cortex,0.8125,2.632583928276181,1
+Superior Parietal Cortex,0.84375,2.594090810215116,1
+Superior Parietal Cortex,0.875,2.551827876543396,1
+Superior Parietal Cortex,0.90625,2.5069978192581677,1
+Superior Parietal Cortex,0.9375,2.4606095306625044,1
+Superior Parietal Cortex,0.96875,2.413485832046094,1
+Superior Temporal Cortex,0.125,4.171763343977231,1
+Superior Temporal Cortex,0.15625,5.6289148848273935,1
+Superior Temporal Cortex,0.1875,6.546344513380253,1
+Superior Temporal Cortex,0.21875,6.843213574476764,1
+Superior Temporal Cortex,0.25,6.564058221765638,1
+Superior Temporal Cortex,0.28125,5.771889200869329,1
+Superior Temporal Cortex,0.3125,4.659208893337009,1
+Superior Temporal Cortex,0.34375,3.579028909405827,1
+Temporal Area 1,0.21875,-3.2460779692809476,1
+Temporal Area 1,0.25,-0.3414895649779299,2
+Temporal Area 1,0.28125,-0.31543963235365613,2
+Temporal Area 1,0.3125,-0.14049039297771815,2
+Temporal Area 1,0.6875,-0.8115623347563967,3
+Temporal Area 1,0.71875,-0.9626200573005762,3
+Temporal Area 1,0.75,-0.9909965277969399,3
+Temporal Area 1,0.78125,-0.9513646689698908,3
+Temporal Area 1,0.8125,-0.9326230801087781,3
+Temporal Area 1,0.84375,-0.10528756605899758,2
+Temporal Area 1,0.875,-0.15807648930888174,2
+Temporal Area 2,0.625,-3.1972256632517237,1
+Temporal Area 2,0.65625,-1.221382108394375,3
+Temporal Area 2,0.6875,-1.1119308002285535,3
+Temporal Area 2,0.71875,-0.188899714156763,2
+Temporal Area 2,0.75,-3.306332227210989,1
+Temporal Area 2,0.78125,-3.083010470113379,1
+Temporal Pole,0.375,-3.289062885161644,2
+Temporal Pole,0.40625,-3.5394042836471233,2
+Temporal Pole,0.4375,-3.451586058163377,2
+Temporal Pole,0.46875,-2.994621129325496,1
+Temporal Pole,0.5,-2.955445732922441,1
+Temporal Pole,0.53125,-2.862125448458734,1
+Temporal Pole,0.5625,-3.4657834731334414,1
+Temporal Pole,0.59375,-3.983585061271751,1
+Temporal Pole,0.625,-4.0750420383626205,1
+Temporal Pole,0.65625,-3.734671256279871,1
+Temporal Pole,0.6875,-3.073953651895481,1
+Temporo_Parieto_Occipital Junction,0.40625,-2.875791472552223,1
+Temporo_Parieto_Occipital Junction,0.4375,-3.06639610134559,1
+Temporo_Parieto_Occipital Junction,0.46875,-3.0572348246061507,2
+Temporo_Parieto_Occipital Junction,0.5,-3.2181151956589162,2
+Temporo_Parieto_Occipital Junction,0.53125,-3.40303327385095,3
+Temporo_Parieto_Occipital Junction,0.5625,-3.5382192312025427,3
+Temporo_Parieto_Occipital Junction,0.59375,-3.4941096008982844,3
+Temporo_Parieto_Occipital Junction,0.625,-3.3175075064413817,3
+Temporo_Parieto_Occipital Junction,0.65625,-3.1156587685870485,3
+Temporo_Parieto_Occipital Junction,0.6875,-1.118930972502828,3
+Temporo_Parieto_Occipital Junction,0.71875,-0.9438457527739305,3
+Temporo_Parieto_Occipital Junction,0.75,0.11712057383440966,2
+Temporo_Parieto_Occipital Junction,0.78125,3.0498689051427053,1
+Temporo_Parieto_Occipital Junction,0.8125,2.8631801364339684,1
+Ventrolateral prefrontal cortex,0.53125,-3.508181087348886,1
+Ventrolateral prefrontal cortex,0.5625,-3.8687567737928505,1
+Ventrolateral prefrontal cortex,0.59375,-3.786785047843904,1
+Ventrolateral prefrontal cortex,0.625,-3.4581405403361423,1
+Ventrolateral prefrontal cortex,0.65625,-3.1172322372391945,1
+Ventrolateral prefrontal cortex,0.6875,-2.8327859142507217,1
