@@ -49,6 +49,7 @@ INDEP = len(sys.argv) > 5 and sys.argv[5] == 'spline_indep'   # region z assumin
 if SPLINE_VALUES:
     PFX += '_spline_indep' if INDEP else '_spline'
 Z, MIN_RUN, TMAX, NMAX = 1.959964, 3, 10.0, 5.0
+GREY_ARROW = '0.3'   # contrast-only arrows: between black arrows (0.12) and region borders (0.45)
 if SPLINE_VALUES:
     TMAX = NMAX = 6.0   # spline z runs on a narrower range than raw t
 F.place_subcortical((185, -150), (135, -150))
@@ -246,7 +247,7 @@ fig.text(0.5, 0.955, 'Net Granger causality: ' + ('recent vs old images' if RO e
          ha='center', fontsize=15)
 for ax_ in axes[:2]:
     ax_.legend(handles=[Line2D([0], [0], color='0.12', lw=2, label='significant in this condition'),
-                        Line2D([0], [0], color='0.6', lw=1.5, label='in contrast only (not significant here)')],
+                        Line2D([0], [0], color=GREY_ARROW, lw=1.5, label='in contrast only (not significant here)')],
                loc='lower left', fontsize=7, frameon=False)
 fig.text(0.43, 0.04, 'Arrows: spline simultaneous band excludes 0, sign agrees with the raw mean, ≥3 consecutive time '
          'points; windows peaking at t = 0 or 1.0 trimmed to the first trough; width from '
@@ -308,7 +309,7 @@ for fi, t in enumerate(times):
                 lw = 0.5 + 2.0 * min(abs(tv) / TMAX, 1)
                 ar = FancyArrowPatch(F.NODE[a_], F.NODE[b_], connectionstyle='arc3,rad=0.18',
                                      arrowstyle=f'-|>,head_length={2.5 + lw:.1f},head_width={1.2 + lw * 0.6:.1f}',
-                                     lw=lw, color='0.6', alpha=0.75, shrinkA=4, shrinkB=5, zorder=4)
+                                     lw=lw, color=GREY_ARROW, alpha=1.0, shrinkA=4, shrinkB=5, zorder=4)
                 ax.add_patch(ar); artists.append(ar); n_grey += 1
         ct.set_text(f'{len(dd)} arrows' + (f' (+{n_grey} grey)' if p != CON else ''))
     tbar.set_width(t - times[0]); ttxt.set_text(f't = {t:.3f}')
