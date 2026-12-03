@@ -44,7 +44,12 @@ data_dir, T, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 COMP = sys.argv[4] if len(sys.argv) > 4 else 'new_vs_seen'
 RO = COMP == 'recent_vs_old'
 PFX = 'recent_vs_old' if RO else 'three_panel'
+SPLINE_VALUES = len(sys.argv) > 5 and sys.argv[5] == 'spline'   # display spline z instead of raw t
+if SPLINE_VALUES:
+    PFX += '_spline'
 Z, MIN_RUN, TMAX, NMAX = 1.959964, 3, 10.0, 5.0
+if SPLINE_VALUES:
+    TMAX = NMAX = 6.0   # spline z runs on a narrower range than raw t
 F.place_subcortical((185, -150), (135, -150))
 SUB_BOX = (110, -168, 100, 36)
 
@@ -161,14 +166,26 @@ for p in ['New \u2212 familiar', 'New', 'Familiar']:          # contrast first: 
         n_before = len(sel)
         sel = drop_cells(sel, pd.concat(edge_dropped))
         print(f'  {p}: removed {n_before - len(sel)} time points inside contrast edge-dropped windows')
+    if SPLINE_VALUES:
+        # display values from the spline: z = estimate / SE (selection above still used the raw sign rule)
+        sel = sel.assign(t_raw=sel.t, t=sel.est / sel.spline_se)
+        zs = spl[p].set_index(['ROIs', 'Time'])
+        rawt[p] = zs.est / zs.spline_se          # grey arrows: that condition's spline z
+        x = sel[['ROIs', 'Time', 't']].copy()
+        x['A'] = x.ROIs.map(lambda q: pairs[q][0]); x['B'] = x.ROIs.map(lambda q: pairs[q][1])
+        lg = pd.concat([x.assign(region=x.A, flow=x.t), x.assign(region=x.B, flow=-x.t)])
+        # region colour: mean signed z over the region's arrowed connections (descriptive; n = no. of connections)
+        nt = lg.groupby(['region', 'Time']).flow.agg(t='mean', n='count').reset_index()
+        nets[p] = drop_short_region_runs(nt)   # same-sign runs >= 3 time points
+    else:
+        rawt[p] = raw_t.set_index(['ROIs', 'Time']).t
+        x = subj[p].merge(sel[['ROIs', 'Time']], on=['ROIs', 'Time'])
+        x['A'] = x.ROIs.map(lambda q: pairs[q][0]); x['B'] = x.ROIs.map(lambda q: pairs[q][1])
+        lg = pd.concat([x.assign(region=x.A, flow=x.gc), x.assign(region=x.B, flow=-x.gc)])
+        per = lg.groupby(['region', 'Time', 'subjID']).flow.mean().reset_index()
+        nt = ttest(per, ['region', 'Time'], 'flow')
+        nets[p] = drop_short_region_runs(nt[(nt.n >= 2) & nt.t.notna()])   # same-sign runs >= 3 time points
     arrows[p] = sel
-    rawt[p] = raw_t.set_index(['ROIs', 'Time']).t
-    x = subj[p].merge(sel[['ROIs', 'Time']], on=['ROIs', 'Time'])
-    x['A'] = x.ROIs.map(lambda q: pairs[q][0]); x['B'] = x.ROIs.map(lambda q: pairs[q][1])
-    lg = pd.concat([x.assign(region=x.A, flow=x.gc), x.assign(region=x.B, flow=-x.gc)])
-    per = lg.groupby(['region', 'Time', 'subjID']).flow.mean().reset_index()
-    nt = ttest(per, ['region', 'Time'], 'flow')
-    nets[p] = drop_short_region_runs(nt[(nt.n >= 2) & nt.t.notna()])   # same-sign runs >= 3 time points
     tag = TAGS[p]
     sel.to_csv(T / f'{PFX}_{tag}_selected_cells.csv', index=False)
     print(f'{p}: significant {n0} -> kept {len(sel)} time points, {sel.ROIs.nunique()} connections, '
@@ -224,16 +241,18 @@ for ax_ in axes[:2]:
                         Line2D([0], [0], color='0.6', lw=1.5, label='in contrast only (not significant here)')],
                loc='lower left', fontsize=7, frameon=False)
 fig.text(0.43, 0.04, 'Arrows: spline simultaneous band excludes 0, sign agrees with the raw mean, ≥3 consecutive time '
-         'points; windows peaking at t = 0 or 1.0 trimmed to the first trough; width from raw t (capped at 10).'
+         'points; windows peaking at t = 0 or 1.0 trimmed to the first trough; width from '
+         + ('spline z = estimate/SE (capped at 6).' if SPLINE_VALUES else 'raw t (capped at 10).')
          + ('' if RO else ' Seen before = (Old + Recent)/2.'),
          ha='center', fontsize=9, color='0.3')
-fig.text(0.43, 0.015, 'Region colour: t of the region’s mean signed GC over its arrowed connections (left, middle: red = '
+fig.text(0.43, 0.015, ('Region colour: mean signed spline z of the region’s arrowed connections (capped at ±6; ' if SPLINE_VALUES else
+                       'Region colour: t of the region’s mean signed GC over its arrowed connections (') + 'left, middle: red = '
          'net output, blue = net input; right: red = more output / less input for ' + ('Recent' if RO else 'New')
          + ', blue = the reverse). Grey = no arrows.',
          ha='center', fontsize=9, color='0.3')
 cax = fig.add_axes([0.80, 0.1, 0.15, 0.018])
 cb = fig.colorbar(plt.cm.ScalarMappable(norm=nnorm, cmap=cmap), cax=cax, orientation='horizontal')
-cb.set_label('region net flow t  (← input | output →)', fontsize=8); cb.ax.tick_params(labelsize=7)
+cb.set_label(('region mean spline z' if SPLINE_VALUES else 'region net flow t') + '  (← input | output →)', fontsize=8); cb.ax.tick_params(labelsize=7)
 cb.ax.xaxis.set_label_position('top')
 tax = fig.add_axes([0.05, 0.11, 0.6, 0.012])
 tax.set_xlim(times[0], times[-1]); tax.set_ylim(0, 1); tax.set_yticks([]); tax.tick_params(labelsize=7)

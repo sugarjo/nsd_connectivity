@@ -6,7 +6,7 @@ Rows are shared across panels, ordered by the contrast panel: regions whose peak
 is positive (more output / less input for New) first, then negative, each by peak time; regions with
 no contrast data last, ordered by their peak in the New / seen-before panels.
 
-usage: python region_timeline_3panel.py <tables_dir> <out.png> [new_vs_seen|recent_vs_old]
+usage: python region_timeline_3panel.py <tables_dir> <out.png> [new_vs_seen|recent_vs_old] [spline]
 """
 import sys
 from pathlib import Path
@@ -18,7 +18,10 @@ from matplotlib.colors import TwoSlopeNorm
 T, out = Path(sys.argv[1]), Path(sys.argv[2])
 RO = len(sys.argv) > 3 and sys.argv[3] == 'recent_vs_old'
 PFX = 'recent_vs_old' if RO else 'three_panel'
-NMAX = 5.0
+SPLINE_VALUES = len(sys.argv) > 4 and sys.argv[4] == 'spline'
+if SPLINE_VALUES:
+    PFX += '_spline'
+NMAX = 6.0 if SPLINE_VALUES else 5.0   # spline z runs on a narrower range than raw t
 LABEL = {'Angular gyrus': 'Angular gyrus label (PF/PFm: posterior SMG)',
          'Posterior Parietal Group': 'Posterior Parietal Group (PG: angular gyrus)',
          'Para_Hippocampal Gyrus': 'Parahippocampal gyrus', 'Parieto_Occipital Sulcus': 'Parieto-occipital sulcus',
@@ -87,11 +90,12 @@ fig.text(0.02, 1 - 0.3 / H, 'Net sender / receiver over time: ' + ('recent vs ol
          fontsize=13, va='center')
 cax = fig.add_axes([0.62, 1 - 0.5 / H, 0.18, 0.09 / H])
 cb = fig.colorbar(pcm, cax=cax, orientation='horizontal')
-cb.set_label('net flow t   (left, middle: ← receiver | sender →;   right: ← more input for ' + WHO + ' | more output for ' + WHO + ' →)',
+cb.set_label(('mean spline z' if SPLINE_VALUES else 'net flow t') + '   (left, middle: ← receiver | sender →;   right: ← more input for ' + WHO + ' | more output for ' + WHO + ' →)',
              fontsize=7.5)
 cb.ax.tick_params(labelsize=7, pad=1); cb.ax.xaxis.set_ticks_position('top'); cb.ax.xaxis.set_label_position('top')
-fig.text(0.02, 0.12 / H, 'Colour: t across subjects of each region’s mean signed GC over its significant connections in that panel '
-         '(capped at ±5), as in the corresponding three-panel movie. Grey: no significant connections. Rows ordered by the '
+fig.text(0.02, 0.12 / H, ('Colour: mean signed spline z (estimate/SE) of the region’s significant connections in that panel ' if SPLINE_VALUES else
+                           'Colour: t across subjects of each region’s mean signed GC over its significant connections in that panel ')
+         + f'(capped at ±{NMAX:g}), as in the corresponding three-panel movie. Grey: no significant connections. Rows ordered by the '
          'contrast panel (sign at peak, then peak time).', fontsize=7, color='0.35')
 fig.savefig(out)
 o.assign(contrast_peak_ms=[round(cpt[r] * 1000) if r in cpt.index else np.nan for r in o.index],
