@@ -42,3 +42,4 @@ python3 -W ignore "$S/region_timeline_3panel.py" "$T" "$M/region_timeline_new_vs
 python3 -W ignore "$S/region_timeline_3panel.py" "$T" "$M/region_timeline_new_vs_seen_before_spline_indep_contrast_only.png" new_vs_seen spline_indep contrast_only
 python3 -W ignore "$S/region_timeline_3panel.py" "$T" "$M/region_timeline_recent_vs_old_spline_indep_contrast_only.png" recent_vs_old spline_indep contrast_only
 python3 -W ignore "$S/make_netflow_movie.py" "$DATA" "$T" "$M/gc_hybrid_qc_netflow_spline_indep.mp4" hybrid_qc spline_indep
+python3 -W ignore "$S/make_pooled_movie.py" "$DATA" "$T" "$M/gc_pooled_spline_netflow_spline_indep.mp4" pooled_spline spline_indep

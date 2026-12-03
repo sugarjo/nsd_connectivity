@@ -45,6 +45,9 @@ d['wg'] = d.gc_values * d.weights
 s = d.groupby(['ROIs', 'Memory_Stage', 'Time', 'subjID'])[['wg', 'weights']].sum()
 subj = (s.wg / s.weights).rename('gc').reset_index()
 MODE = sys.argv[4] if len(sys.argv) > 4 else 'any_stage'   # any_stage | pooled_spline | new_vs_familiar
+VALUES = sys.argv[5] if len(sys.argv) > 5 else 'raw'      # raw | spline | spline_indep (pooled_spline only)
+SPL = MODE == 'pooled_spline' and VALUES in ('spline', 'spline_indep')
+SFX = '_' + VALUES if SPL else ''
 NVF = MODE == 'new_vs_familiar'
 if NVF:   # per subject: New - (Old + Recent) / 2
     w_ = subj.pivot_table(index=['ROIs', 'Time', 'subjID'], columns='Memory_Stage', values='gc')
@@ -78,7 +81,7 @@ if POOLED_SPLINE:
         arr = trim_arrow_edge_peaks(arr, ['ROIs'], 'pooled_gc', 'spline_se', T0, T1)
     arr['nst'] = 3                     # uniform (dark) arrows in this mode
     arr['disagree'] = False
-    arr.to_csv(stats_dir / f'{PREFIX}_spline_selected_cells.csv', index=False)
+    arr.to_csv(stats_dir / f'{PREFIX}_spline{SFX}_selected_cells.csv', index=False)
     print(f'pooled spline: significant {n0} -> sign-agree {n1} -> run>={MIN_RUN}: {len(arr)} time points, '
           f'{arr.ROIs.nunique()} connections; per frame median {arr.groupby("Time").size().median():.0f}')
 else:
@@ -100,12 +103,27 @@ long = long.merge(arr[['ROIs', 'Time']], on=['ROIs', 'Time'], how='inner')
 per_subj = long.groupby(['region', 'Time', 'subjID']).flow.mean().reset_index()
 net = ttest(per_subj, ['region', 'Time'], 'flow')
 net = drop_short_region_runs(net[(net.n >= 2) & net.t.notna()])   # same-sign runs >= 3 time points
+if SPL:
+    # display values from the pooled spline: arrows z = estimate / SE; regions from the arrowed connections' splines
+    arr['t_raw'] = arr.t
+    arr['t'] = arr.pooled_gc / arr.spline_se
+    k_ = arr.copy()
+    k_['A'] = k_.ROIs.map(lambda q: pairs[q][0]); k_['B'] = k_.ROIs.map(lambda q: pairs[q][1])
+    lg_ = pd.concat([k_.assign(region=k_.A, fz=k_.t, fe=k_.pooled_gc), k_.assign(region=k_.B, fz=-k_.t, fe=-k_.pooled_gc)])
+    lg_['v'] = lg_.spline_se ** 2
+    g_ = lg_.groupby(['region', 'Time'])
+    if VALUES == 'spline_indep':   # z of mean signed estimate, SE assuming independent connections
+        net = g_.agg(m=('fe', 'mean'), vs=('v', 'sum'), n=('fe', 'count')).reset_index()
+        net['t'] = net.m / (np.sqrt(net.vs) / net.n)
+    else:                          # mean signed z (descriptive)
+        net = g_.agg(t=('fz', 'mean'), n=('fz', 'count')).reset_index()
+    net = drop_short_region_runs(net)
 if POOLED_SPLINE and EDGE:
     net = trim_region_edge_peaks(net, ('region',), T0, T1)
-net.to_csv(stats_dir / ('new_vs_familiar_region_netflow_stats.csv' if NVF else 'pooled_region_netflow_stats.csv'), index=False)
+net.to_csv(stats_dir / ('new_vs_familiar_region_netflow_stats.csv' if NVF else f'pooled{SFX}_region_netflow_stats.csv'), index=False)
 
 # ---------- figure ----------
-TMAX, NMAX = 10.0, 5.0
+TMAX, NMAX = (6.0, 6.0) if SPL else (10.0, 5.0)   # spline z runs on a narrower range than raw t
 nnorm = matplotlib.colors.TwoSlopeNorm(0, -NMAX, NMAX)
 ncmap = plt.get_cmap('RdBu_r')
 SHADE = {1: ('0.62', 0.55), 2: ('0.33', 0.8), 3: ('0.05', 0.95)}
@@ -143,8 +161,15 @@ if NVF:
              'images (or B\u2192A larger for familiar). Region colour from arrowed connections only.',
              ha='center', fontsize=8.5, color='0.3')
 elif POOLED_SPLINE:
-    fig.text(0.5, 0.965, 'Net Granger causality, all memory stages combined (pooled spline)', ha='center', fontsize=17)
-    fig.text(0.5, 0.012, 'Raw data averaged over New, Recent, Old per subject; t across subjects. Arrows: pooled spline (mean of the three '
+    fig.text(0.5, 0.965, 'Net Granger causality, all memory stages combined (pooled spline' + (', spline values)' if SPL else ')'),
+             ha='center', fontsize=17)
+    fig.text(0.5, 0.012, ('Arrows: pooled spline (mean of the three stage curves) simultaneous band excludes 0, sign agrees with pooled '
+                          'raw grand mean,\n\u22653 consecutive time points; direction & width from spline z = estimate/SE (capped at 6). '
+                          + ('Region colour: spline z of the region\u2019s mean signed\nestimate over its arrowed connections, SE assuming '
+                             'independent connections (capped at \u00b16).' if VALUES == 'spline_indep' else
+                             'Region colour: mean signed spline z\nof the region\u2019s arrowed connections (capped at \u00b16).'))
+             if SPL else
+             'Raw data averaged over New, Recent, Old per subject; t across subjects. Arrows: pooled spline (mean of the three '
              'stage curves)\nsimultaneous band excludes 0, sign agrees with pooled raw grand mean, \u22653 consecutive time points; '
              'width \u221d pooled |t| (capped at 10).\nRegion colour from arrowed connections only.',
              ha='center', fontsize=8.5, color='0.3')
@@ -159,7 +184,8 @@ else:
     ax.legend(handles=leg, loc='lower left', fontsize=9, frameon=False)
 cax = fig.add_axes([0.68, 0.1, 0.27, 0.016])
 cb = fig.colorbar(plt.cm.ScalarMappable(norm=nnorm, cmap=ncmap), cax=cax, orientation='horizontal')
-cb.set_label('\u0394 net flow t, New \u2212 familiar  (\u2190 more input | more output \u2192)' if NVF else 'region net flow t   (← input | output →)', fontsize=9); cb.ax.tick_params(labelsize=8)
+cb.set_label('\u0394 net flow t, New \u2212 familiar  (\u2190 more input | more output \u2192)' if NVF else
+             ({'spline_indep': 'region spline z (independence)', 'spline': 'region mean spline z'}.get(VALUES, 'region net flow t') if SPL else 'region net flow t') + ('' if NVF else '   (← input | output →)'), fontsize=9); cb.ax.tick_params(labelsize=8)
 cb.ax.xaxis.set_label_position('top')
 tax = fig.add_axes([0.05, 0.108, 0.45, 0.012])
 tax.set_xlim(times[0], times[-1]); tax.set_ylim(0, 1); tax.set_yticks([]); tax.tick_params(labelsize=8)
