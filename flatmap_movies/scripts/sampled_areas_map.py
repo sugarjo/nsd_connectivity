@@ -22,6 +22,20 @@ sys.path.insert(0, str(Path(__file__).parent))
 import flatmap as F
 
 data_used, out = Path(sys.argv[1]), Path(sys.argv[2])
+
+# Display-only fill: unsampled Glasser parcels that join an ROI's separate pieces into one continuous area.
+# Bridges were found as the fewest unsampled parcels connecting the pieces on the surface; for EVC the
+# anatomical bridge V3 is used instead of V6. These parcels are NOT sampled and are not used in any analysis.
+DISPLAY_FILL = {'EVC': ['V3'], 'PreM': ['55b'], 'IT': ['VMV2', 'VMV3'], 'MT+': ['V4t']}
+for roi, ps in DISPLAY_FILL.items():
+    if roi in F.reg_idx:
+        for p_ in ps:
+            F.vreg[F.vlab == F.parcel_id[p_]] = F.reg_idx[roi]
+F.FACES_CTX = F.FACES[(F.vlab[F.FACES] > 0).all(1)]
+F._BND = F._boundary_vertices()          # recompute borders and label anchors with the filled areas
+for r in F.REGIONS:
+    if r not in F.SUBCORT:
+        F.NODE[r] = F.anchor(F.vreg == F.reg_idx[r], F._BND)
 F.place_subcortical((185, -150), (135, -150))
 SUB_BOX = (110, -168, 100, 36)
 
@@ -58,7 +72,7 @@ COL = {r: pal[k] for r, k in col.items()}
 
 # ---------- figure ----------
 fig = plt.figure(figsize=(15, 9.6), dpi=160)
-ax = fig.add_axes([0.0, 0.03, 0.70, 0.9])
+ax = fig.add_axes([0.0, 0.065, 0.70, 0.87])
 fc = np.full((len(F.FACES_CTX), 3), 0.90)
 face_reg = F.vreg[F.FACES_CTX[:, 0]]
 for i, r in enumerate(F.REGIONS):
@@ -82,8 +96,10 @@ ax.set_aspect('equal'); ax.axis('off')
 ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
 fig.text(0.02, 0.965, f'Sampled regions of interest ({len(F.REGIONS)} ROIs, {d.subjID.nunique()} subjects)',
          fontsize=15)
-fig.text(0.02, 0.012, 'Left-hemisphere flatmap (HCP S1200 fs_LR 32k); Glasser MMP1.0 parcels grouped into ROIs; data pooled '
-         'across hemispheres. Light grey: parcels not sampled. Labels at each ROI’s most interior point.',
+fig.text(0.02, 0.006, 'Left-hemisphere flatmap (HCP S1200 fs_LR 32k); Glasser MMP1.0 parcels grouped into ROIs; data pooled '
+         'across hemispheres. Light grey: parcels not sampled. Labels at each ROI’s most interior point.\n'
+         '* Not sampled; added for display only so that the ROI forms one continuous area: '
+         + '; '.join(f'{", ".join(v)} ({k})' for k, v in DISPLAY_FILL.items()) + '.',
          fontsize=8, color='0.35')
 
 # legend: swatch, ROI, Glasser parcels, subjects / connections
@@ -100,7 +116,7 @@ for k, r in enumerate(rows):
                             transform=lax.transAxes))
     lax.text(0.045, y, r, fontsize=7.5, va='center')
     parcels = sorted(g for g, rr in F.g2r.items() if rr == r)
-    txt = ', '.join(parcels)
+    txt = ', '.join(parcels) + (' + ' + ', '.join(p_ + '*' for p_ in DISPLAY_FILL[r]) if r in DISPLAY_FILL else '')
     if len(txt) > 44:
         txt = txt[:42] + '…'
     lax.text(0.17, y, txt, fontsize=6.6, va='center', color='0.25')
