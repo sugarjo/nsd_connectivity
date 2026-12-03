@@ -47,3 +47,4 @@ python3 -W ignore "$S/region_timeline.py" "$T" "$M/region_timeline_pooled_peak_s
 python3 -W ignore "$S/region_timeline_3panel.py" "$T" "$M/region_timeline_new_vs_seen_before_raw_sharedorder.png" new_vs_seen raw order_from=spline_indep
 python3 -W ignore "$S/region_timeline_3panel.py" "$T" "$M/region_timeline_new_vs_seen_before_spline_indep_sharedorder.png" new_vs_seen spline_indep order_from=spline_indep
 python3 -W ignore "$S/three_panel_movie.py" "$DATA" "$T" "$M/gc_recent_vs_old_3panel_spline_indep_abs.mp4" recent_vs_old spline_indep abs_contrast
+python3 -W ignore "$S/three_panel_movie.py" "$DATA" "$T" "$M/gc_recent_vs_old_3panel_spline_indep_abs_dom.mp4" recent_vs_old spline_indep abs_contrast dominant_arrows

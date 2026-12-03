@@ -47,6 +47,8 @@ PFX = 'recent_vs_old' if RO else 'three_panel'
 SPLINE_VALUES = len(sys.argv) > 5 and sys.argv[5] in ('spline', 'spline_indep')   # display spline z instead of raw t
 INDEP = len(sys.argv) > 5 and sys.argv[5] == 'spline_indep'   # region z assuming independent connections
 ABS_CON = 'abs_contrast' in sys.argv[6:]   # contrast panel regions coloured by |difference| with a sequential colour map
+DOM_ARROWS = 'dominant_arrows' in sys.argv[6:]   # contrast arrows: direction & colour from the condition with larger |value|
+DOM_COL = {'New': '#01665e', 'Familiar': '#b35806'}   # teal = first condition (Recent / New), orange = second (Old / seen before)
 if SPLINE_VALUES:
     PFX += '_spline_indep' if INDEP else '_spline'
 Z, MIN_RUN, TMAX, NMAX = 1.959964, 3, 10.0, 5.0
@@ -248,10 +250,16 @@ for ax, p in zip(axes, panels):
     ax.set_title(TITLES[p], fontsize=15, fontweight='bold', pad=2)
 fig.text(0.5, 0.955, 'Net Granger causality: ' + ('recent vs old images' if RO else 'new vs seen-before images'),
          ha='center', fontsize=15)
+if DOM_ARROWS:
+    axes[2].legend(handles=[Line2D([0], [0], color=DOM_COL['New'], lw=2.5, label=('Recent' if RO else 'New') + ' has the larger flow'),
+                            Line2D([0], [0], color=DOM_COL['Familiar'], lw=2.5, label=('Old' if RO else 'Seen before') + ' has the larger flow')],
+                   loc='lower left', fontsize=7, frameon=False, title='direction from', title_fontsize=7)
 for ax_ in axes[:2]:
     ax_.legend(handles=[Line2D([0], [0], color='0.12', lw=2, label='significant in this condition'),
                         Line2D([0], [0], color=GREY_ARROW, lw=1.5, label='in contrast only (not significant here)')],
                loc='lower left', fontsize=7, frameon=False)
+fig.text(0.43, 0.065, ('Contrast arrows: direction and colour from whichever condition has the larger |' + ('spline z' if SPLINE_VALUES else 't')
+                       + '| on that connection; width = size of the difference.') if DOM_ARROWS else '', ha='center', fontsize=9, color='0.3')
 fig.text(0.43, 0.04, 'Arrows: spline simultaneous band excludes 0, sign agrees with the raw mean, ≥3 consecutive time '
          'points; windows peaking at t = 0 or 1.0 trimmed to the first trough; width from '
          + ('spline z = estimate/SE (capped at 6).' if SPLINE_VALUES else 'raw t (capped at 10).')
@@ -265,6 +273,7 @@ fig.text(0.43, 0.015, ('Region colour: spline z of the region’s mean signed es
          ('right: red = more output / less input for ' + ('Recent' if RO else 'New') + ', blue = the reverse). Grey = no arrows.')),
          ha='center', fontsize=9, color='0.3')
 VLAB = 'region spline z (independence)' if INDEP else 'region mean spline z' if SPLINE_VALUES else 'region net flow t'
+YB = 0.018 if DOM_ARROWS else 0.0   # lift bottom widgets to make room for the extra footnote line
 cax = fig.add_axes([0.66, 0.1, 0.13, 0.018] if ABS_CON else [0.80, 0.1, 0.15, 0.018])
 cb = fig.colorbar(plt.cm.ScalarMappable(norm=nnorm, cmap=cmap), cax=cax, orientation='horizontal')
 cb.set_label(('left, middle: ' if ABS_CON else '') + VLAB + '  (← input | output →)', fontsize=8); cb.ax.tick_params(labelsize=7)
@@ -274,12 +283,12 @@ if ABS_CON:
     cb2 = fig.colorbar(plt.cm.ScalarMappable(norm=anorm, cmap=acmap), cax=cax2, orientation='horizontal')
     cb2.set_label('right: |' + ('Recent − Old' if RO else 'New − seen before') + '|, ' + VLAB.replace('region ', ''), fontsize=8)
     cb2.ax.tick_params(labelsize=7); cb2.ax.xaxis.set_label_position('top')
-tax = fig.add_axes([0.05, 0.11, 0.5, 0.012] if ABS_CON else [0.05, 0.11, 0.6, 0.012])
+tax = fig.add_axes([0.05, 0.11 + YB, 0.5, 0.012] if ABS_CON else [0.05, 0.11 + YB, 0.6, 0.012])
 tax.set_xlim(times[0], times[-1]); tax.set_ylim(0, 1); tax.set_yticks([]); tax.tick_params(labelsize=7)
 tax.set_facecolor('0.92')
 for sp_ in tax.spines.values(): sp_.set_visible(False)
 tbar = tax.barh(0.5, 0, height=1, left=times[0], color='0.3')[0]
-ttxt = fig.text(0.565 if ABS_CON else 0.665, 0.116, '', fontsize=13, va='center', family='monospace')
+ttxt = fig.text(0.565 if ABS_CON else 0.665, 0.116 + YB, '', fontsize=13, va='center', family='monospace')
 cnt = [ax.text(0.01, 0.99, '', transform=ax.transAxes, va='top', fontsize=8, color='0.3') for ax in axes]
 
 CON = 'New \u2212 familiar'
@@ -305,11 +314,23 @@ for fi, t in enumerate(times):
         dd = ga[p].get(t, arrows[p].iloc[:0]).assign(a=lambda z: z.t.abs()).sort_values('a')
         for r in dd.itertuples():
             a_, b_ = pairs[r.ROIs]
-            if r.t < 0: a_, b_ = b_, a_
+            col_ = '0.12'
+            if DOM_ARROWS and p == CON:
+                # direction & colour from whichever condition has the larger |value| on this connection at this time
+                va = rawt['New'].get((r.ROIs, t), np.nan); vb = rawt['Familiar'].get((r.ROIs, t), np.nan)
+                if np.isfinite(va) or np.isfinite(vb):
+                    k_ = 'New' if (np.nan_to_num(abs(va)) >= np.nan_to_num(abs(vb))) else 'Familiar'
+                    dv = va if k_ == 'New' else vb
+                    col_ = DOM_COL[k_]
+                    if dv < 0: a_, b_ = b_, a_
+                elif r.t < 0:
+                    a_, b_ = b_, a_
+            elif r.t < 0:
+                a_, b_ = b_, a_
             lw = 0.8 + 3.2 * min(abs(r.t) / TMAX, 1)
             ar = FancyArrowPatch(F.NODE[a_], F.NODE[b_], connectionstyle='arc3,rad=0.18',
                                  arrowstyle=f'-|>,head_length={2.5 + lw:.1f},head_width={1.2 + lw * 0.6:.1f}',
-                                 lw=lw, color='0.12', alpha=0.85, shrinkA=4, shrinkB=5, zorder=5)
+                                 lw=lw, color=col_, alpha=0.85 if col_ == '0.12' else 0.95, shrinkA=4, shrinkB=5, zorder=5)
             ax.add_patch(ar); artists.append(ar)
         n_grey = 0
         if p != CON:   # grey: contrast connections not significant in this condition (direction/width from its raw t)
