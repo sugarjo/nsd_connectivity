@@ -46,6 +46,7 @@ RO = COMP == 'recent_vs_old'
 PFX = 'recent_vs_old' if RO else 'three_panel'
 SPLINE_VALUES = len(sys.argv) > 5 and sys.argv[5] in ('spline', 'spline_indep')   # display spline z instead of raw t
 INDEP = len(sys.argv) > 5 and sys.argv[5] == 'spline_indep'   # region z assuming independent connections
+ABS_CON = 'abs_contrast' in sys.argv[6:]   # contrast panel regions coloured by |difference| with a sequential colour map
 if SPLINE_VALUES:
     PFX += '_spline_indep' if INDEP else '_spline'
 Z, MIN_RUN, TMAX, NMAX = 1.959964, 3, 10.0, 5.0
@@ -214,6 +215,8 @@ for p in panels:
 # ---------- figure ----------
 times = np.sort(subj['New'].Time.unique())
 cmap = plt.get_cmap('RdBu_r'); nnorm = TwoSlopeNorm(0, -NMAX, NMAX)
+acmap = matplotlib.colors.LinearSegmentedColormap.from_list('absP', plt.get_cmap('Purples')(np.linspace(0.18, 1, 256)))
+anorm = matplotlib.colors.Normalize(0, NMAX)
 fig = plt.figure(figsize=(19.2, 6.9), dpi=100)
 axes = [fig.add_axes([0.005 + i * 0.333, 0.17, 0.325, 0.72]) for i in range(3)]
 face_reg = F.vreg[F.FACES_CTX[:, 0]]
@@ -257,19 +260,26 @@ fig.text(0.43, 0.04, 'Arrows: spline simultaneous band excludes 0, sign agrees w
 fig.text(0.43, 0.015, ('Region colour: spline z of the region’s mean signed estimate, SE assuming independent connections (capped at ±6; ' if INDEP else
                        'Region colour: mean signed spline z of the region’s arrowed connections (capped at ±6; ' if SPLINE_VALUES else
                        'Region colour: t of the region’s mean signed GC over its arrowed connections (') + 'left, middle: red = '
-         'net output, blue = net input; right: red = more output / less input for ' + ('Recent' if RO else 'New')
-         + ', blue = the reverse). Grey = no arrows.',
+         'net output, blue = net input; ' + (('right: purple = size of the difference, |' + ('Recent − Old' if RO else 'New − seen before')
+         + '|, regardless of direction). Grey = no arrows.') if ABS_CON else
+         ('right: red = more output / less input for ' + ('Recent' if RO else 'New') + ', blue = the reverse). Grey = no arrows.')),
          ha='center', fontsize=9, color='0.3')
-cax = fig.add_axes([0.80, 0.1, 0.15, 0.018])
+VLAB = 'region spline z (independence)' if INDEP else 'region mean spline z' if SPLINE_VALUES else 'region net flow t'
+cax = fig.add_axes([0.66, 0.1, 0.13, 0.018] if ABS_CON else [0.80, 0.1, 0.15, 0.018])
 cb = fig.colorbar(plt.cm.ScalarMappable(norm=nnorm, cmap=cmap), cax=cax, orientation='horizontal')
-cb.set_label(('region spline z (independence)' if INDEP else 'region mean spline z' if SPLINE_VALUES else 'region net flow t') + '  (← input | output →)', fontsize=8); cb.ax.tick_params(labelsize=7)
+cb.set_label(('left, middle: ' if ABS_CON else '') + VLAB + '  (← input | output →)', fontsize=8); cb.ax.tick_params(labelsize=7)
 cb.ax.xaxis.set_label_position('top')
-tax = fig.add_axes([0.05, 0.11, 0.6, 0.012])
+if ABS_CON:
+    cax2 = fig.add_axes([0.83, 0.1, 0.13, 0.018])
+    cb2 = fig.colorbar(plt.cm.ScalarMappable(norm=anorm, cmap=acmap), cax=cax2, orientation='horizontal')
+    cb2.set_label('right: |' + ('Recent − Old' if RO else 'New − seen before') + '|, ' + VLAB.replace('region ', ''), fontsize=8)
+    cb2.ax.tick_params(labelsize=7); cb2.ax.xaxis.set_label_position('top')
+tax = fig.add_axes([0.05, 0.11, 0.5, 0.012] if ABS_CON else [0.05, 0.11, 0.6, 0.012])
 tax.set_xlim(times[0], times[-1]); tax.set_ylim(0, 1); tax.set_yticks([]); tax.tick_params(labelsize=7)
 tax.set_facecolor('0.92')
 for sp_ in tax.spines.values(): sp_.set_visible(False)
 tbar = tax.barh(0.5, 0, height=1, left=times[0], color='0.3')[0]
-ttxt = fig.text(0.665, 0.116, '', fontsize=13, va='center', family='monospace')
+ttxt = fig.text(0.565 if ABS_CON else 0.665, 0.116, '', fontsize=13, va='center', family='monospace')
 cnt = [ax.text(0.01, 0.99, '', transform=ax.transAxes, va='top', fontsize=8, color='0.3') for ax in axes]
 
 CON = 'New \u2212 familiar'
@@ -280,8 +290,12 @@ for fi, t in enumerate(times):
     artists = []
     for ax, p, pc, sm, ct in zip(axes, panels, polys, subm, cnt):
         nt = gn[p].get(t, pd.Series(dtype=float))
-        rc = {r: (np.array(cmap(nnorm(np.clip(nt[r], -NMAX, NMAX))))[:3] * 0.85 + 0.15 if r in nt.index
-                  else np.array([.92, .92, .92])) for r in F.REGIONS}
+        if ABS_CON and p == CON:
+            rc = {r: (np.array(acmap(anorm(min(abs(nt[r]), NMAX))))[:3] * 0.85 + 0.15 if r in nt.index
+                      else np.array([.92, .92, .92])) for r in F.REGIONS}
+        else:
+            rc = {r: (np.array(cmap(nnorm(np.clip(nt[r], -NMAX, NMAX))))[:3] * 0.85 + 0.15 if r in nt.index
+                      else np.array([.92, .92, .92])) for r in F.REGIONS}
         fc = np.full((len(face_reg), 3), 0.92)
         for i, r in enumerate(F.REGIONS):
             fc[face_reg == i] = rc[r]
