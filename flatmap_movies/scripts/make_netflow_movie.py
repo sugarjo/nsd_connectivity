@@ -28,6 +28,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 import flatmap as F
 data_dir, stats_dir, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 MODE = sys.argv[4] if len(sys.argv) > 4 else 'raw'      # raw | hybrid | hybrid_qc
+VALUES = sys.argv[5] if len(sys.argv) > 5 else 'raw'    # raw | spline | spline_indep (display values; hybrid_qc only)
+SPL = VALUES in ('spline', 'spline_indep')
+SFX = '' if VALUES == 'raw' else '_' + VALUES
 
 F.place_subcortical((185, -150), (135, -150))
 SUB_BOX = (110, -168, 100, 36)
@@ -87,7 +90,7 @@ if HYBRID:
         print(f'QC: significant {n0} -> sign-agree {n1} -> run>={MIN_RUN}: {len(k)} time points; '
               f'{k.ROIs.nunique()} connections, {k.groupby(["panel", "ROIs"]).ngroups} connection x stage')
         arr[arr.sel][['panel', 'ROIs', 'Time', 'predicted_gc', 'mean', 't', 'n']].to_csv(
-            stats_dir / 'hybrid_qc_selected_cells.csv', index=False)
+            stats_dir / f'hybrid_qc{SFX}_selected_cells.csv', index=False)
     # region net flow from selected connections only (others excluded -> region grey if none)
     sel = arr.loc[arr.sel, ['panel', 'ROIs', 'Time']].rename(columns={'panel': 'Memory_Stage'})
     ls = long.merge(sel, on=['ROIs', 'Memory_Stage', 'Time'], how='inner')
@@ -96,10 +99,26 @@ if HYBRID:
     net['se'] = net.sd / np.sqrt(net.n)
     net['t'] = (net['mean'] / net.se).where(net.se > 0)
     net['p'] = 2 * stats.t.sf(net.t.abs(), net.n - 1)
-    net = drop_short_region_runs(net[(net.n >= 2) & net.t.notna()], keys=('region', 'Memory_Stage'))   # same-sign runs >= 3
+    if SPL:
+        # display values from the spline: arrows z = estimate / SE; regions from the arrowed connections' splines
+        arr['t_raw'] = arr.t
+        arr['t'] = arr.predicted_gc / arr.spline_se
+        k_ = arr[arr.sel].copy()
+        k_['A'] = k_.ROIs.map(lambda q: pairs[q][0]); k_['B'] = k_.ROIs.map(lambda q: pairs[q][1])
+        lg_ = pd.concat([k_.assign(region=k_.A, fz=k_.t, fe=k_.predicted_gc), k_.assign(region=k_.B, fz=-k_.t, fe=-k_.predicted_gc)])
+        lg_ = lg_.rename(columns={'panel': 'Memory_Stage'}).assign(v=lambda x: x.spline_se ** 2)
+        g_ = lg_.groupby(['region', 'Memory_Stage', 'Time'])
+        if VALUES == 'spline_indep':   # z of mean signed estimate, SE assuming independent connections
+            net = g_.agg(m=('fe', 'mean'), vs=('v', 'sum'), n=('fe', 'count')).reset_index()
+            net['t'] = net.m / (np.sqrt(net.vs) / net.n)
+        else:                          # mean signed z (descriptive)
+            net = g_.agg(t=('fz', 'mean'), n=('fz', 'count')).reset_index()
+        net = drop_short_region_runs(net, keys=('region', 'Memory_Stage'))   # same-sign runs >= 3
+    else:
+        net = drop_short_region_runs(net[(net.n >= 2) & net.t.notna()], keys=('region', 'Memory_Stage'))   # same-sign runs >= 3
     if QC:
         net = trim_region_edge_peaks(net, ('region', 'Memory_Stage'), T0, T1)
-    net.to_csv(stats_dir / 'hybrid_region_netflow_stats.csv', index=False)
+    net.to_csv(stats_dir / f'hybrid{SFX}_region_netflow_stats.csv', index=False)
     print('hybrid region cells coloured: %d, subjects per region median %d' % (len(net), net.n.median()))
     s_ = arr[arr.sel]
     print('hybrid: spline-selected cells %d, raw direction disagrees in %d (%.1f%%); bold %d, bold disagree %d'
@@ -111,7 +130,7 @@ else:
 
 # ---------- figure ----------
 panels = ['New', 'Recent', 'Old']
-TMAX, NMAX = 10.0, 5.0
+TMAX, NMAX = (6.0, 6.0) if SPL else (10.0, 5.0)   # spline z runs on a narrower range than raw t
 anorm = matplotlib.colors.Normalize(0, TMAX)
 nnorm = matplotlib.colors.TwoSlopeNorm(0, -NMAX, NMAX)
 ncmap = plt.get_cmap('RdBu_r')
@@ -146,25 +165,28 @@ for ax, p in zip(axes, panels):
     ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
     ax.set_title(p, fontsize=15, fontweight='bold', pad=2)
 
-fig.text(0.5, 0.955, ('Net Granger causality by memory stage — raw data, arrows selected by spline model'
+fig.text(0.5, 0.955, ('Net Granger causality by memory stage — model splines (z = estimate/SE)' if SPL else
+                       'Net Granger causality by memory stage — raw data, arrows selected by spline model'
                        if HYBRID else
                        'Net Granger causality by memory stage, raw data — regions coloured by net output/input'),
          ha='center', fontsize=15)
 if QC:
     arrow_note = ('Arrows: spline simultaneous band excludes 0, same sign as raw grand mean, for \u22653 consecutive '
-                  'time points; direction & width from raw pair-level t (capped at 10).')
+                  'time points; direction & width from ' + ('spline z = estimate/SE (capped at 6).' if SPL else 'raw pair-level t (capped at 10).'))
 elif HYBRID:
     arrow_note = ('Arrows: shown where the spline simultaneous band excludes 0; direction & width from raw pair-level t '
                   '(capped at 10); dashed = raw direction opposite to spline.')
 else:
     arrow_note = 'Arrows: pair-level t, p < .05 uncorrected; width \u221d |t| (capped at 10).'
-fig.text(0.43, 0.035, 'Region colour: t across subjects of each region’s mean signed GC over its pairs '
-         '(red = net output, blue = net input; capped at ±5). ' + ('Only connections with an arrow are used; grey = no arrows or outside analysed regions.' if HYBRID else 'Grey = parcels outside the analysed regions.'),
+fig.text(0.405, 0.035, ({'spline_indep': 'Region colour: spline z of the region’s mean signed estimate, SE assuming independent connections ',
+                        'spline': 'Region colour: mean signed spline z of the region’s connections '}.get(VALUES,
+                        'Region colour: t across subjects of each region’s mean signed GC over its pairs '))
+         + f'(red = net output, blue = net input; capped at ±{NMAX:g}). ' + ('Only connections with an arrow are used; grey = no arrows or outside analysed regions.' if HYBRID else 'Grey = parcels outside the analysed regions.'),
          ha='center', fontsize=9, color='0.3')
-fig.text(0.43, 0.012, arrow_note, ha='center', fontsize=9, color='0.3')
+fig.text(0.405, 0.012, arrow_note, ha='center', fontsize=9, color='0.3')
 cax = fig.add_axes([0.80, 0.08, 0.15, 0.018])
 cb = fig.colorbar(plt.cm.ScalarMappable(norm=nnorm, cmap=ncmap), cax=cax, orientation='horizontal')
-cb.set_label('region net flow t   (← input | output →)', fontsize=8); cb.ax.tick_params(labelsize=7)
+cb.set_label({'spline_indep': 'region spline z (independence)', 'spline': 'region mean spline z'}.get(VALUES, 'region net flow t') + '   (← input | output →)', fontsize=8); cb.ax.tick_params(labelsize=7)
 cb.ax.xaxis.set_label_position('top')
 tax = fig.add_axes([0.05, 0.09, 0.6, 0.012])
 tax.set_xlim(times[0], times[-1]); tax.set_ylim(0, 1); tax.set_yticks([]); tax.tick_params(labelsize=7)

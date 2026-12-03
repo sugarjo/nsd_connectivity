@@ -9,6 +9,7 @@ Values are signed net GC: for an ROI pair `A-B`, positive = net A→B, negative 
 | File | Content |
 |---|---|
 | `gc_hybrid_qc_netflow.mp4` | Condition-specific: three panels, New – Recent – Old |
+| `gc_hybrid_qc_netflow_spline_indep.mp4` | Condition-specific movie (New – Recent – Old) with the same arrow selection, but arrows from spline z = estimate/SE and region colours = spline z of the region's mean signed estimate, SE assuming independent connections (caps of 6) |
 | `gc_pooled_spline_netflow.mp4` | Stage-independent: one panel, stages combined |
 | `gc_new_vs_seen_before_3panel.mp4` | Three panels: New \| seen before = (Old + Recent)/2 \| New − seen before. Same hybrid rules in every panel; in all panels, significance windows whose peak \|estimate/SE\| is at t = 0 or t = 1.0 (last predicted time point) are trimmed from that edge up to the first trough of \|estimate/SE\| (the rest is kept if ≥3 time points; windows declining throughout are removed whole); contrast time points removed this way are also removed from the New and seen-before panels at the same connection × time points (other windows of those connections are kept). Grey arrows in the New and seen-before panels: connections in the contrast panel at that time that are not significant in that condition (direction/width from its raw t); region colours use only the black (significant) arrows |
 | `region_timeline_new_vs_seen_before.png` | Region × time for the three-panel movie (New \| seen before \| New − seen before), shared rows ordered by the contrast panel (sign at peak, then peak time); order in `region_timeline_new_vs_seen_before.csv` |
@@ -103,7 +104,7 @@ bash flatmap_movies/run_all.sh            # extracts ROIs_all_splines.7z to flat
 | `region_timeline_3panel.py` | Region × time plot for a three-panel movie (3rd argument `new_vs_seen` or `recent_vs_old`; optional 4th argument `raw`, `spline` or `spline_indep`; optional `contrast_only` to leave out regions without a significant contrast) |
 | `three_panel_movie.py` | Three-panel movies (4th argument `new_vs_seen` or `recent_vs_old`; optional 5th argument `spline` or `spline_indep` to display spline values instead of raw t). The seen-before spline is the mean of the Old and Recent curves, with Var = (Var_O + Var_R + 2 Cov_OR)/4 and Cov_OR from the Old−Recent contrast SE (stage SEs approximate, as for the pooled spline) |
 | `new_vs_familiar_direction.py` | Strengthened / weakened split and per-region output / input change (movie + region × time plot) |
-| `make_netflow_movie.py` | Condition-specific movie (modes `raw`, `hybrid`, `hybrid_qc`) |
+| `make_netflow_movie.py` | Condition-specific movie (modes `raw`, `hybrid`, `hybrid_qc`; optional 5th argument `spline` or `spline_indep` for spline display values) |
 | `make_pooled_movie.py` | Single-panel movies: `pooled_spline`, `new_vs_familiar` (raw: per subject New − (Old+Recent)/2), default `any_stage` |
 | `region_timeline.py` | Region × time sender/receiver plot from the pooled tables |
 
