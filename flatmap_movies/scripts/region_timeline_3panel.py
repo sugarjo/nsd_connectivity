@@ -6,7 +6,8 @@ Rows are shared across panels, ordered by the contrast panel: regions whose peak
 is positive (more output / less input for New) first, then negative, each by peak time; regions with
 no contrast data last, ordered by their peak in the New / seen-before panels.
 
-usage: python region_timeline_3panel.py <tables_dir> <out.png> [new_vs_seen|recent_vs_old] [spline|spline_indep]
+usage: python region_timeline_3panel.py <tables_dir> <out.png> [new_vs_seen|recent_vs_old] [raw|spline|spline_indep] [contrast_only]
+  contrast_only: leave out regions without a significant contrast
 """
 import sys
 from pathlib import Path
@@ -57,6 +58,9 @@ o.loc[cpv.index[cpv > 0], 'grp'] = 0
 o.loc[cpv.index[cpv < 0], 'grp'] = 1
 o['key'] = [cpt.get(r, np.nan) if o.loc[r, 'grp'] < 2 else lpt.get(r, np.nan) for r in regions]
 o = o.sort_values(['grp', 'key'])
+CONTRAST_ONLY = 'contrast_only' in sys.argv[3:]
+if CONTRAST_ONLY:
+    o = o[o.grp < 2]
 order = list(o.index)
 bounds = [int((o.grp == 0).sum()), int((o.grp <= 1).sum())]
 

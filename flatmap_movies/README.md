@@ -15,6 +15,7 @@ Values are signed net GC: for an ROI pair `A-B`, positive = net A→B, negative 
 | `gc_recent_vs_old_3panel.mp4` | Three panels: Recent \| Old \| Recent − Old, same rules as the New vs seen-before movie. Contrast = the model's Old − Recent contrast with its sign flipped (SE and simultaneous band taken directly from the contrast file) |
 | `region_timeline_recent_vs_old.png` | Region × time for the Recent vs Old movie, rows ordered by the contrast panel |
 | `gc_new_vs_seen_before_3panel_spline.mp4`, `region_timeline_new_vs_seen_before_spline.png`; `..._spline_indep` | New vs seen before with spline-valued arrows and region colours (mean z; or z assuming independence), as for Recent vs Old below. Seen-before SEs are approximate (stage SEs from pointwise CIs) |
+| `region_timeline_new_vs_seen_before_spline_indep_contrast_only.png`, `region_timeline_recent_vs_old_spline_indep_contrast_only.png` | Independence-z region plots without the regions that have no significant contrast |
 | `gc_recent_vs_old_3panel_spline.mp4`, `region_timeline_recent_vs_old_spline.png` | Same selection as the Recent vs Old figures (incl. the raw-data sign rule), but arrow direction/width = spline z (estimate/SE, capped at 6) and region colour = mean signed spline z of the region's arrowed connections (descriptive; capped at ±6) |
 | `gc_recent_vs_old_3panel_spline_indep.mp4`, `region_timeline_recent_vs_old_spline_indep.png` | As the spline version, but region colour = z of the region's mean signed spline estimate, with SE = √(Σ SE²)/k assuming the k connection splines are independent (likely overconfident if connections are positively correlated) |
 | `gc_new_vs_familiar_netflow.mp4` | Contrast New − (Old + Recent)/2: one panel; arrow A→B = net A→B GC larger for new images |
@@ -99,7 +100,7 @@ bash flatmap_movies/run_all.sh            # extracts ROIs_all_splines.7z to flat
 | `raw_stats.py` | Subject-level t statistics from the raw data |
 | `pooled_spline.py` | Pooled spline and its bands |
 | `new_vs_familiar.py` | Merged contrast New − (Old+Recent)/2 = mean of New−Old and New−Recent; SE exact from the contrast SEs, Cov = (SE²(N−O) + SE²(N−R) − SE²(O−R))/2; simultaneous band with the larger of the two contrasts' critical values |
-| `region_timeline_3panel.py` | Region × time plot for a three-panel movie (3rd argument `new_vs_seen` or `recent_vs_old`; optional 4th argument `spline` or `spline_indep`) |
+| `region_timeline_3panel.py` | Region × time plot for a three-panel movie (3rd argument `new_vs_seen` or `recent_vs_old`; optional 4th argument `raw`, `spline` or `spline_indep`; optional `contrast_only` to leave out regions without a significant contrast) |
 | `three_panel_movie.py` | Three-panel movies (4th argument `new_vs_seen` or `recent_vs_old`; optional 5th argument `spline` or `spline_indep` to display spline values instead of raw t). The seen-before spline is the mean of the Old and Recent curves, with Var = (Var_O + Var_R + 2 Cov_OR)/4 and Cov_OR from the Old−Recent contrast SE (stage SEs approximate, as for the pooled spline) |
 | `new_vs_familiar_direction.py` | Strengthened / weakened split and per-region output / input change (movie + region × time plot) |
 | `make_netflow_movie.py` | Condition-specific movie (modes `raw`, `hybrid`, `hybrid_qc`) |
