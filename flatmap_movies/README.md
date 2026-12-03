@@ -76,6 +76,20 @@ still of the middle frame sits next to each movie.
 - An exact version needs the fitted models: average the prediction matrices, then simulate from
   the posterior.
 
+### New dataset (`nsd_connectivity.7z` on main)
+
+| File | Content |
+|---|---|
+| `movies/sampled_areas_nsd_connectivity.png` | Flatmap of the 34 sampled ROIs in the new dataset (one colour per ROI, unsampled parcels grey), with parcels, subjects and connections per ROI (`.csv` alongside) |
+
+`scripts/glasser_to_region_nsd_connectivity.csv` maps Glasser parcels to the new ROIs (inferred from `ROIs`/`G1`/`G2`;
+`R1`/`R2` are again swapped in ~20% of rows). `flatmap.py` uses it when `FLATMAP_G2R` points to it:
+
+```bash
+FLATMAP_G2R=flatmap_movies/scripts/glasser_to_region_nsd_connectivity.csv \
+  python3 flatmap_movies/scripts/sampled_areas_map.py <bp_rem_ROIs_all_data_used.csv> flatmap_movies/movies/sampled_areas_nsd_connectivity.png
+```
+
 ## Tables (`tables/`)
 
 | File | Content |

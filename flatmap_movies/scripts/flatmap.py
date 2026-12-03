@@ -22,8 +22,11 @@ vlab[grayl] = z['map_all'][:len(grayl)]
 labels = [str(l) for l in z['labels']]
 parcel_id = {l[2:]: i for i, l in enumerate(labels) if l.startswith('L_')}
 
-g2r = pd.read_csv(HERE / 'glasser_to_region.csv').set_index('glasser').region.to_dict()
-SUBCORT = {'Amygdala', 'Hippocampus'}              # not cortical MMP parcels
+import os
+# parcel -> ROI mapping; FLATMAP_G2R can point to another mapping (e.g. for a different dataset)
+g2r = pd.read_csv(os.environ.get('FLATMAP_G2R', HERE / 'glasser_to_region.csv')).set_index('glasser').region.to_dict()
+SUBCORT_PARCEL = {'Amygdala': 'Amygdala', 'Hippocampus': 'Hippocampus'}   # subcortical 'parcels' -> structure
+SUBCORT = {g2r[g] for g in SUBCORT_PARCEL if g in g2r}   # ROI names of the subcortical structures
 REGIONS = sorted(set(g2r.values()))
 
 # vertex -> region index (-1 = no region / medial wall)
@@ -82,8 +85,9 @@ xmax, ymax = XY[vlab > 0].max(0)
 
 
 def place_subcortical(hip_xy, amy_xy):
-    NODE['Hippocampus'] = np.asarray(hip_xy, float)
-    NODE['Amygdala'] = np.asarray(amy_xy, float)
+    for g, xy in (('Hippocampus', hip_xy), ('Amygdala', amy_xy)):
+        if g in g2r:
+            NODE[g2r[g]] = np.asarray(xy, float)
 
 
 def region_colors():

@@ -1,0 +1,35 @@
+roi,colour,glasser_parcels,subjects,connections
+ACC,#3a0183,"24dd, 24dv, 33pr, 5mv, a24, a24pr, a32pr, p24, p24pr, p32pr",11,31
+aIC,#0fffa9,"AAIC, AVI, MI, Pir",8,21
+AMYG,#9467bd,Amygdala,11,29
+ANG,#b80080,"PGi, PGp, PGs",5,18
+aOP,#1f77b4,"43, FOP1, FOP2, FOP3, FOP4, FOP5",7,19
+aSMG,#ff6f76,"PFop, PFt",5,15
+Aud,#2ca02c,"A1, A4, A5, LBelt, MBelt, PBelt, RI",12,32
+DLPFC,#00458a,"46, 8Ad, 8Av, 8C, 9-46d, p9-46v, s6-8",6,21
+EC,#515646,"EC, PeEc, PreS",8,22
+EVC,#5e0040,"V1, V2, V3A, V4",6,20
+HP,#ad8944,Hippocampus,14,31
+IFC,#ff018d,"44, 45, IFJa, IFJp, IFSa, IFSp",6,17
+IPS,#6b6500,"IP0, IP1, IP2",5,17
+IT,#028268,"FFC, VMV1, VVC",6,21
+M1,#7d0200,4,5,11
+MT+,#e377c2,"FST, MT",4,12
+OFC,#574964,"11l, 13l, 47m, OFC",7,18
+paraIC,#bcbcff,PI,3,5
+PCC,#ffff9a,"23c, 23d, 31a, 31pd, 31pv, RSC, d23ab, v23ab",9,29
+PHA,#798cff,"PHA1, PHA2, PHA3, TF",8,23
+pIC,#5b3400,"Ig, PoI1, PoI2",11,30
+pOP,#dd00ff,"OP1, OP2-3, PFcm",4,10
+POS,#94fcff,"POS1, POS2",3,11
+PreC,#ffc0f3,"7m, PCV",3,5
+PreM,#bcbd22,"6a, 6d, 6ma, 6mp, 6r, 6v, FEF, PEF",8,23
+pSMG,#17becf,"PF, PFm",6,20
+S1_S2,#004301,"1, 2, 3a, 3b",7,26
+SPC,#8300a0,"7AL, 7PC, AIP, LIPd, MIP",7,26
+STC,#6126ff,"STGa, STSda, STSdp, STSva, STSvp, TA2",14,32
+TE1,#004e53,"PHT, TE1m, TE1p",11,29
+TE2,#91ff00,"PH, TE1a, TE2a, TE2p",13,30
+TP,#d62728,"TGd, TGv",11,26
+TPOJ,#ff7f0e,"PSL, STV, TPOJ1, TPOJ2",8,20
+VLPFC,#ffbf60,"47l, 47s, a47r, p47r",6,22
