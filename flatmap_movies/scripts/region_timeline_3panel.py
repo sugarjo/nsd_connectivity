@@ -6,7 +6,7 @@ Rows are shared across panels, ordered by the contrast panel: regions whose peak
 is positive (more output / less input for New) first, then negative, each by peak time; regions with
 no contrast data last, ordered by their peak in the New / seen-before panels.
 
-usage: python region_timeline_3panel.py <tables_dir> <out.png> [new_vs_seen|recent_vs_old] [raw|spline|spline_indep] [contrast_only]
+usage: python region_timeline_3panel.py <tables_dir> <out.png> [new_vs_seen|recent_vs_old] [raw|spline|spline_indep] [contrast_only] [order_from=raw|spline|spline_indep]
   contrast_only: leave out regions without a significant contrast
 """
 import sys
@@ -33,12 +33,23 @@ tags = ([('recent', 'Recent'), ('old', 'Old'), ('recent_minus_old', 'Recent − 
 A, B, C = [t for t, _ in tags]
 WHO = 'Recent' if RO else 'New'
 times = np.sort(pd.read_csv(T / 'familiar_spline.csv', usecols=['Time']).Time.unique())
-Ms = {}
-for tag, _ in tags:
-    n = pd.read_csv(T / f'{PFX}_{tag}_region_netflow_stats.csv')
-    Ms[tag] = n.pivot(index='region', columns='Time', values='t').reindex(columns=times)
-regions = sorted(set().union(*[set(m.index) for m in Ms.values()]))
+def load(pfx):
+    out_ = {}
+    for tag, _ in tags:
+        n = pd.read_csv(T / f'{pfx}_{tag}_region_netflow_stats.csv')
+        out_[tag] = n.pivot(index='region', columns='Time', values='t').reindex(columns=times)
+    return out_
+
+
+Ms = load(PFX)
+# order_from=<raw|spline|spline_indep>: take row order (and add rows) from another value variant, so plots of
+# different variants share identical rows
+ORDER_FROM = next((a.split('=', 1)[1] for a in sys.argv[3:] if a.startswith('order_from=')), None)
+base = 'recent_vs_old' if RO else 'three_panel'
+Mo_ = (load(base if ORDER_FROM == 'raw' else f'{base}_{ORDER_FROM}') if ORDER_FROM else Ms)
+regions = sorted(set().union(*[set(m.index) for m in list(Ms.values()) + list(Mo_.values())]))
 Ms = {k: m.reindex(regions) for k, m in Ms.items()}
+Mo_ = {k: m.reindex(regions) for k, m in Mo_.items()}
 
 
 def peak(M):
@@ -48,10 +59,8 @@ def peak(M):
     return pt, pv
 
 
-cpt, cpv = peak(Ms[C])
-both = pd.concat([Ms[A], Ms[B]], axis=1)
-both.columns = range(both.shape[1])
-lpt, _ = peak(pd.concat([Ms[A].abs(), Ms[B].abs()]).groupby(level=0).max())
+cpt, cpv = peak(Mo_[C])
+lpt, _ = peak(pd.concat([Mo_[A].abs(), Mo_[B].abs()]).groupby(level=0).max())
 o = pd.DataFrame(index=regions)
 o['grp'] = 2
 o.loc[cpv.index[cpv > 0], 'grp'] = 0
@@ -102,7 +111,7 @@ fig.text(0.02, 0.12 / H, ('Colour: spline z of the region’s mean signed estima
                            'Colour: mean signed spline z (estimate/SE) of the region’s significant connections in that panel ' if SPLINE_VALUES else
                            'Colour: t across subjects of each region’s mean signed GC over its significant connections in that panel ')
          + f'(capped at ±{NMAX:g}), as in the corresponding three-panel movie. Grey: no significant connections. Rows ordered by the '
-         'contrast panel (sign at peak, then peak time).', fontsize=7, color='0.35')
+         + ('contrast panel (sign at peak, then peak time)' + (f' of the {ORDER_FROM} version, shared with the other versions.' if ORDER_FROM else '.')), fontsize=7, color='0.35')
 fig.savefig(out)
 o.assign(contrast_peak_ms=[round(cpt[r] * 1000) if r in cpt.index else np.nan for r in o.index],
          contrast_peak_t=[cpv.get(r, np.nan) for r in o.index]).to_csv(out.with_suffix('.csv'))

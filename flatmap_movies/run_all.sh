@@ -44,3 +44,5 @@ python3 -W ignore "$S/region_timeline_3panel.py" "$T" "$M/region_timeline_recent
 python3 -W ignore "$S/make_netflow_movie.py" "$DATA" "$T" "$M/gc_hybrid_qc_netflow_spline_indep.mp4" hybrid_qc spline_indep
 python3 -W ignore "$S/make_pooled_movie.py" "$DATA" "$T" "$M/gc_pooled_spline_netflow_spline_indep.mp4" pooled_spline spline_indep
 python3 -W ignore "$S/region_timeline.py" "$T" "$M/region_timeline_pooled_peak_spline_indep.png" peak spline_indep
+python3 -W ignore "$S/region_timeline_3panel.py" "$T" "$M/region_timeline_new_vs_seen_before_raw_sharedorder.png" new_vs_seen raw order_from=spline_indep
+python3 -W ignore "$S/region_timeline_3panel.py" "$T" "$M/region_timeline_new_vs_seen_before_spline_indep_sharedorder.png" new_vs_seen spline_indep order_from=spline_indep
