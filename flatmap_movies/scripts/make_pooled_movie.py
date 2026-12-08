@@ -141,8 +141,9 @@ ax.add_collection(mc.LineCollection(F.XY[b[~rb]], colors='w', linewidths=0.25, a
 ax.add_collection(mc.LineCollection(F.XY[b[rb]], colors='0.45', linewidths=0.55, zorder=1))
 ax.add_patch(FancyBboxPatch(SUB_BOX[:2], SUB_BOX[2], SUB_BOX[3], boxstyle='round,pad=2',
                             fc='0.97', ec='0.5', lw=0.7, ls='--', zorder=1))
-ax.text(SUB_BOX[0] + SUB_BOX[2] / 2, SUB_BOX[1] - 7, 'subcortical', ha='center', va='top', fontsize=9,
-        color='0.4', style='italic')
+if not SPL:   # spline-valued movie: no 'subcortical' caption
+    ax.text(SUB_BOX[0] + SUB_BOX[2] / 2, SUB_BOX[1] - 7, 'subcortical', ha='center', va='top', fontsize=9,
+            color='0.4', style='italic')
 sub_marks = {}
 for r, xy in F.NODE.items():
     if r in F.SUBCORT:
@@ -161,7 +162,7 @@ if NVF:
              'images (or B\u2192A larger for familiar). Region colour from arrowed connections only.',
              ha='center', fontsize=8.5, color='0.3')
 elif POOLED_SPLINE:
-    fig.text(0.5, 0.965, 'Net Granger causality, all memory stages combined (pooled spline' + (', spline values)' if SPL else ')'),
+    fig.text(0.5, 0.965, 'Net Granger causality' if SPL else 'Net Granger causality, all memory stages combined (pooled spline)',
              ha='center', fontsize=17)
     fig.text(0.5, 0.012, ('Arrows: pooled spline (mean of the three stage curves) simultaneous band excludes 0, sign agrees with pooled '
                           'raw grand mean,\n\u22653 consecutive time points; direction & width from spline z = estimate/SE (capped at 6). '
@@ -182,11 +183,15 @@ else:
     leg = [Line2D([0], [0], color=SHADE[n][0], alpha=SHADE[n][1], lw=2.5, label=f'significant in {n} stage' + ('s' if n > 1 else ''))
            for n in (1, 2, 3)]
     ax.legend(handles=leg, loc='lower left', fontsize=9, frameon=False)
-cax = fig.add_axes([0.68, 0.1, 0.27, 0.016])
+cax = fig.add_axes([0.71, 0.1, 0.21, 0.016] if SPL else [0.68, 0.1, 0.27, 0.016])
 cb = fig.colorbar(plt.cm.ScalarMappable(norm=nnorm, cmap=ncmap), cax=cax, orientation='horizontal')
 cb.set_label('\u0394 net flow t, New \u2212 familiar  (\u2190 more input | more output \u2192)' if NVF else
              ({'spline_indep': 'region spline z (independence)', 'spline': 'region mean spline z'}.get(VALUES, 'region net flow t') if SPL else 'region net flow t') + ('' if NVF else '   (← input | output →)'), fontsize=9); cb.ax.tick_params(labelsize=8)
 cb.ax.xaxis.set_label_position('top')
+if SPL:   # simpler scale labels: title on top, 'Inputs' / 'Outputs' at the ends
+    cb.set_label('Region spline z', fontsize=10)
+    cax.text(-0.02, 0.5, 'Inputs', transform=cax.transAxes, ha='right', va='center', fontsize=9)
+    cax.text(1.02, 0.5, 'Outputs', transform=cax.transAxes, ha='left', va='center', fontsize=9)
 tax = fig.add_axes([0.05, 0.108, 0.45, 0.012])
 tax.set_xlim(times[0], times[-1]); tax.set_ylim(0, 1); tax.set_yticks([]); tax.tick_params(labelsize=8)
 tax.set_facecolor('0.92')
@@ -221,7 +226,7 @@ for fi, t in enumerate(times):
                              linestyle=(0, (2, 1.5)) if r.disagree else '-')
         ax.add_patch(ar); artists.append(ar)
     c = dd.nst.value_counts()
-    cnt.set_text(f'{len(dd)} arrows' if POOLED_SPLINE else f'{len(dd)} arrows  (1 stage: {c.get(1, 0)}, 2 stages: {c.get(2, 0)}, 3 stages: {c.get(3, 0)})')
+    cnt.set_text((f'{len(dd)} connections' if SPL else f'{len(dd)} arrows') if POOLED_SPLINE else f'{len(dd)} arrows  (1 stage: {c.get(1, 0)}, 2 stages: {c.get(2, 0)}, 3 stages: {c.get(3, 0)})')
     tbar.set_width(t - times[0]); ttxt.set_text(f't = {t:.3f}')
     fig.savefig(tmp / f'f{fi:03d}.png', dpi=110)
     for a_ in artists: a_.remove()
