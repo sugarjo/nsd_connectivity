@@ -24,7 +24,9 @@ INDEP = len(sys.argv) > 4 and sys.argv[4] == 'spline_indep'
 if SPLINE_VALUES:
     PFX += '_spline_indep' if INDEP else '_spline'
 NMAX = 6.0 if SPLINE_VALUES else 5.0   # spline z runs on a narrower range than raw t
-LABEL = {'Angular gyrus': 'Angular gyrus label (PF/PFm: posterior SMG)',
+plt.rcParams['svg.fonttype'] = 'none'   # editable text in SVG output
+LABEL = {'S1_S2': 'S1',   # nsd_connectivity dataset (display rename)
+         'Angular gyrus': 'Angular gyrus label (PF/PFm: posterior SMG)',
          'Posterior Parietal Group': 'Posterior Parietal Group (PG: angular gyrus)',
          'Para_Hippocampal Gyrus': 'Parahippocampal gyrus', 'Parieto_Occipital Sulcus': 'Parieto-occipital sulcus',
          'Temporo_Parieto_Occipital Junction': 'Temporo-parieto-occipital junction'}
@@ -76,7 +78,9 @@ bounds = [int((o.grp == 0).sum()), int((o.grp <= 1).sum())]
 ms = times * 1000; dt = ms[1] - ms[0]; edges = np.r_[ms - dt / 2, ms[-1] + dt / 2]
 H = 0.3 * len(order) + 1.8
 fig = plt.figure(figsize=(18, H), dpi=180)
-L, W, G = 0.19, 0.245, 0.012
+L = 0.19 if max(len(LABEL.get(r, r)) for r in order) > 12 else 0.07   # short ROI names need less margin
+G = 0.012
+W = (0.925 - L - 2 * G) / 3
 axs = [fig.add_axes([L + i * (W + G), 0.75 / H, W, 1 - 1.75 / H]) for i in range(3)]
 cmap = plt.get_cmap('RdBu_r'); norm = TwoSlopeNorm(0, -NMAX, NMAX)
 for ax, (tag, title) in zip(axs, tags):
