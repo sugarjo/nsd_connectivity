@@ -84,6 +84,28 @@ xmin, ymin = XY[vlab > 0].min(0)
 xmax, ymax = XY[vlab > 0].max(0)
 
 
+# Display-only fill (as in the coverage map): unsampled parcels that join an ROI's separate pieces into one
+# continuous area. Applied when FLATMAP_FILL=1; never used in any analysis.
+DISPLAY_FILL = {'EVC': ['V3'], 'PreM': ['55b'], 'IT': ['VMV2', 'VMV3'], 'MT+': ['V4t']}
+
+
+def apply_display_fill():
+    global FACES_CTX, _BND
+    for roi, ps in DISPLAY_FILL.items():
+        if roi in reg_idx:
+            for p_ in ps:
+                vreg[vlab == parcel_id[p_]] = reg_idx[roi]
+    FACES_CTX = FACES[(vlab[FACES] > 0).all(1)]
+    _BND = _boundary_vertices()
+    for r in REGIONS:
+        if r not in SUBCORT:
+            NODE[r] = anchor(vreg == reg_idx[r], _BND)
+
+
+if os.environ.get('FLATMAP_FILL') == '1':
+    apply_display_fill()
+
+
 def place_subcortical(hip_xy, amy_xy):
     for g, xy in (('Hippocampus', hip_xy), ('Amygdala', amy_xy)):
         if g in g2r:

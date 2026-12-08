@@ -105,6 +105,8 @@ directions and sender/receiver roles in all figures made from the old data are r
 
 `movies/region_timeline_recent_vs_old_spline_indep.svg`/`.png` (and movie `gc_recent_vs_old_3panel_spline_indep.mp4`): Recent | Old | Recent − Old on the new data, spline z with independent SEs, same rules, no correction across connections; rows ordered by the contrast panel.
 
+**Continuous areas:** the pooled spline movies for Delta, Theta and Alpha are drawn with `FLATMAP_FILL=1`, which applies the same display-only fill as the coverage map (V3 → EVC, 55b → PreM, VMV2/VMV3 → IT, V4t → MT+), so these ROIs appear as one continuous area and their arrow anchors move accordingly. The fill does not affect any analysis.
+
 **Frequency bands:** everything directly in `nsd_connectivity/` is the **Delta (2–4 Hz)** band (`nsd_connectivity.7z`).
 `nsd_connectivity/Alpha/` holds the pooled spline movie for Alpha (`Alpha.7z`). Alpha's raw data are on two offset
 40-point grids (~25 ms); for the raw sign rule each subject × Glasser-pair series is linearly interpolated onto the
