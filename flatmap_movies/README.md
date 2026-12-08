@@ -135,6 +135,8 @@ over N is used (median ≈ 2.7–2.8 → 3.0–3.15). The other rules are unchan
 
 **Plus across-region FDR (`*_bonf3_fdranova` outputs):** as the Bonferroni ×3 contrast movies, but contrast arrows are only kept for connections whose `FDR_anova.p` (stage effect, FDR-corrected across the 361 connections; one value per connection) is < .05 (`three_panel_movie.py … bonf3 fdranova`, `contrast_dominant_movie.py … bonf3 fdranova`). Connections passing: Delta 124, Theta 90, Alpha 98.
 
+**p × 3 + FDR anova 5-panel figures:** `gc_new_minus_seen_before_frames_<band>_bonf3_fdranova.svg` and `gc_within_minus_between_days_frames_<band>_bonf3_fdranova.svg`: at 156, 312, 469, 625, 781 ms (156 ms apart), chosen as the evenly spaced set covering most of the 166 corrected connections (130) while keeping every figure at ≥69% coverage and avoiding the first 100 ms.
+
 **Frequency bands:** everything directly in `nsd_connectivity/` is the **Delta (2–4 Hz)** band (`nsd_connectivity.7z`).
 `nsd_connectivity/Alpha/` holds the pooled spline movie for Alpha (`Alpha.7z`). Alpha's raw data are on two offset
 40-point grids (~25 ms); for the raw sign rule each subject × Glasser-pair series is linearly interpolated onto the

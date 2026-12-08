@@ -27,6 +27,8 @@ RO = len(sys.argv) > 4 and sys.argv[4] == 'recent_vs_old'
 BAND = sys.argv[5] if len(sys.argv) > 5 else ''
 BONF = next((int(x[4:]) for x in sys.argv[6:] if x.startswith('bonf') and x[4:].isdigit()), 1)
 SFX = f'_bonf{BONF}' if BONF > 1 else ''
+if 'fdranova' in sys.argv[6:]:   # contrast connections restricted to FDR_anova.p < .05
+    SFX += '_fdranova'
 A_LAB, B_LAB = ('Recent', 'Old') if RO else ('New', 'Seen before')
 TITLE = 'Recent \u2212 Old' if RO else 'New \u2212 seen before'
 LABELS = next((a.split('=', 1)[1].split(',') for a in sys.argv[6:] if a.startswith('labels=')), None)
