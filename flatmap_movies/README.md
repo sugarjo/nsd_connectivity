@@ -123,6 +123,12 @@ directions and sender/receiver roles in all figures made from the old data are r
 
 **Within day vs Between days region plots:** `movies/region_timeline_within_vs_between_days_delta_contrast_only.svg`, `Theta/movies/…_theta_contrast_only.svg`, `Alpha/movies/…_alpha_contrast_only.svg` (+ `.png`, `.csv`): Within day | Between days | Within day − Between days (spline z, independence), only regions with a significant contrast (Delta 33, Theta 31, Alpha 32 of 34).
 
+**Bonferroni ×3 across contrasts (`*_bonf3` outputs):** New − seen before and Within day − Between days movies per band
+with contrast p-values multiplied by 3 (`three_panel_movie.py … spline_indep bonf3`, `contrast_dominant_movie.py … bonf3`).
+Implemented as a stricter simultaneous critical value: from each connection's critical value c (α = .05), an effective
+number of independent time points N is derived (1 − (1 − p(c))^N = .05) and the critical value for family-wise α = .05/3
+over N is used (median ≈ 2.7–2.8 → 3.0–3.15). The other rules are unchanged.
+
 **Frequency bands:** everything directly in `nsd_connectivity/` is the **Delta (2–4 Hz)** band (`nsd_connectivity.7z`).
 `nsd_connectivity/Alpha/` holds the pooled spline movie for Alpha (`Alpha.7z`). Alpha's raw data are on two offset
 40-point grids (~25 ms); for the raw sign rule each subject × Glasser-pair series is linearly interpolated onto the

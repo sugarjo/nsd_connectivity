@@ -46,11 +46,14 @@ RO = COMP == 'recent_vs_old'
 PFX = 'recent_vs_old' if RO else 'three_panel'
 SPLINE_VALUES = len(sys.argv) > 5 and sys.argv[5] in ('spline', 'spline_indep')   # display spline z instead of raw t
 INDEP = len(sys.argv) > 5 and sys.argv[5] == 'spline_indep'   # region z assuming independent connections
+BONF = next((int(x[4:]) for x in sys.argv[6:] if x.startswith('bonf') and x[4:].isdigit()), 1)   # e.g. bonf3: p x 3 for contrasts
 ABS_CON = 'abs_contrast' in sys.argv[6:]   # contrast panel regions coloured by |difference| with a sequential colour map
 DOM_ARROWS = 'dominant_arrows' in sys.argv[6:]   # contrast arrows: direction & colour from the condition with larger |value|
 DOM_COL = {'New': '#01665e', 'Familiar': '#b35806'}   # teal = first condition (Recent / New), orange = second (Old / seen before)
 if SPLINE_VALUES:
     PFX += '_spline_indep' if INDEP else '_spline'
+if BONF > 1:
+    PFX += f'_bonf{BONF}'
 Z, MIN_RUN, TMAX, NMAX = 1.959964, 3, 10.0, 5.0
 GREY_ARROW = '0.3'   # contrast-only arrows: between black arrows (0.12) and region borders (0.45)
 if SPLINE_VALUES:
@@ -149,11 +152,30 @@ con = pd.read_csv(T / 'new_vs_familiar_spline.csv').rename(columns={'pooled_gc':
 EDGE_RULE_PANELS = {'New', 'Familiar', 'New \u2212 familiar'}   # arrow windows peaking at t=0 / t=1.0 removed
 
 panels = ['New', 'Familiar', 'New − familiar']
+CON_SLOT = 'New − familiar'
 spl = {'New': new_s, 'Familiar': fam_s[['ROIs', 'Time', 'est', 'sig', 'se']].rename(columns={'se': 'spline_se'}), 'New − familiar': con[['ROIs', 'Time', 'est', 'sig', 'se']].rename(columns={'se': 'spline_se'})}
 if RO:
     ro = c[c.Contrast == 'Old - Recent'].assign(est=lambda x: -x.Estimate, sig=lambda x: x.Significant.astype(bool),
                                                 spline_se=lambda x: x.SE)[['ROIs', 'Time', 'est', 'sig', 'spline_se']]
     spl = {'New': stage_spline('Recent'), 'Familiar': stage_spline('Old'), 'New − familiar': ro}
+if BONF > 1:
+    # Bonferroni across contrasts: p x BONF <=> family-wise alpha 0.05/BONF per connection. The simultaneous critical
+    # value c (alpha 0.05) gives an effective number of independent time points, 1-(1-p(c))^N = 0.05; the new critical
+    # value gives family-wise alpha 0.05/BONF over those N time points.
+    from scipy.stats import norm
+    if RO:
+        cc = c[c.Contrast == 'Old - Recent'].set_index(['ROIs', 'Time']).Crit_Val_Used
+    else:
+        cc = con.set_index(['ROIs', 'Time']).crit_max
+    k_ = spl[CON_SLOT].copy()
+    crit0 = np.array([cc.get((r, t), np.nan) for r, t in zip(k_.ROIs, k_.Time)])
+    neff = np.log(0.95) / np.log1p(-2 * norm.sf(crit0))
+    crit1 = norm.isf((1 - (1 - 0.05 / BONF) ** (1 / neff)) / 2)
+    n_before = int(k_.sig.sum())
+    k_['sig'] = (k_.est / k_.spline_se).abs() > crit1
+    spl[CON_SLOT] = k_
+    print(f'Bonferroni x{BONF} on contrast: critical value median {np.nanmedian(crit0):.2f} -> {np.nanmedian(crit1):.2f}; '
+          f'significant time points {n_before} -> {int(k_.sig.sum())}')
 pairs = {p: split_pair(p) for p in subj['New'].ROIs.unique()}
 arrows, nets, rawt = {}, {}, {}
 TAGS = ({'New': 'recent', 'Familiar': 'old', 'New − familiar': 'recent_minus_old'} if RO else

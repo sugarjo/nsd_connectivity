@@ -32,10 +32,13 @@ BAND = sys.argv[5] if len(sys.argv) > 5 else ''   # optional band label for the 
 A_LAB, B_LAB = ('Recent', 'Old') if RO else ('New', 'Seen before')
 TITLE = 'Recent \u2212 Old' if RO else 'New \u2212 seen before'
 LABELS = next((x.split('=', 1)[1].split(',') for x in sys.argv[6:] if x.startswith('labels=')), None)
+BONF = next((int(x[4:]) for x in sys.argv[6:] if x.startswith('bonf') and x[4:].isdigit()), 1)
 if LABELS:   # custom condition names, e.g. labels=Within day,Between days
     A_LAB, B_LAB = LABELS
     TITLE = f'{A_LAB} \u2212 {B_LAB}'
 PFX, CTAG = ('recent_vs_old_spline_indep', 'recent_minus_old') if RO else ('three_panel_spline_indep', 'new_minus_familiar')
+if BONF > 1:
+    PFX += f'_bonf{BONF}'
 Z, TMAX, NMAX = 1.959964, 6.0, 6.0
 F.place_subcortical((185, -150), (135, -150))
 SUB_BOX = (110, -168, 100, 36)
@@ -60,7 +63,7 @@ con['z_seen'] = [zf.get((r, t), np.nan) for r, t in zip(con.ROIs, con.Time)]
 con['dom'] = np.where(con.z_new.abs() >= con.z_seen.abs(), 'new', 'seen')
 con['dom_z'] = np.where(con.dom == 'new', con.z_new, con.z_seen)
 con['flip'] = np.sign(con.z_new) != np.sign(con.z_seen)
-con.to_csv(T / ('contrast_dominant_recent_minus_old_cells.csv' if RO else 'contrast_dominant_new_minus_seen_cells.csv'), index=False)
+con.to_csv(T / (('contrast_dominant_recent_minus_old' if RO else 'contrast_dominant_new_minus_seen') + (f'_bonf{BONF}' if BONF > 1 else '') + '_cells.csv'), index=False)
 print(f"arrows {len(con)}: {A_LAB} dominant {int((con.dom == 'new').sum())}, {B_LAB} dominant "
       f"{int((con.dom == 'seen').sum())}, direction flipped between conditions {int(con.flip.sum())}")
 
@@ -99,7 +102,7 @@ cax = fig.add_axes([0.71, 0.085, 0.21, 0.016])
 cb = fig.colorbar(plt.cm.ScalarMappable(norm=anorm, cmap=acmap), cax=cax, orientation='horizontal')
 cb.set_label('Region |difference| (spline z)', fontsize=10); cb.ax.tick_params(labelsize=8)
 cb.ax.xaxis.set_label_position('top')
-fig.text(0.5, 0.02, f'Arrows: {TITLE} spline contrast; width = |difference| (spline z, capped at 6); direction and '
+fig.text(0.5, 0.02, f'Arrows: {TITLE} spline contrast' + (f' (p \u00d7 {BONF}, Bonferroni across contrasts)' if BONF > 1 else '') + f'; width = |difference| (spline z, capped at 6); direction and '
          'colour from the condition with the larger |spline z|.\n' + ('' if RO else 'Seen before = (Old + Recent)/2. ') + 'Region colour: size of the '
          'region’s difference over its arrowed connections (independence). Grey = no arrows.',
          ha='center', fontsize=8.5, color='0.3')
