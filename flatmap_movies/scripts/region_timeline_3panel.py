@@ -85,7 +85,8 @@ order = list(o.index)
 bounds = [int((o.grp == 0).sum()), int((o.grp <= 1).sum())]
 
 ms = times * 1000; dt = ms[1] - ms[0]; edges = np.r_[ms - dt / 2, ms[-1] + dt / 2]
-H = 0.3 * len(order) + 1.8
+ROW_IN = 0.3   # row height in inches (identical across figures)
+H = ROW_IN * len(order) + 1.75   # 0.75 in bottom + 1.0 in top margin -> plot height = ROW_IN x rows
 fig = plt.figure(figsize=(18, H), dpi=180)
 L = 0.19 if max(len(LABEL.get(r, r)) for r in order) > 12 else 0.07   # short ROI names need less margin
 G = 0.012
