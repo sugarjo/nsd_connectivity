@@ -108,9 +108,7 @@ directions and sender/receiver roles in all figures made from the old data are r
 **Frequency bands:** everything directly in `nsd_connectivity/` is the **Delta (2–4 Hz)** band (`nsd_connectivity.7z`).
 `nsd_connectivity/Alpha/` holds the pooled spline movie for Alpha (`Alpha.7z`). Alpha's raw data are on two offset
 40-point grids (~25 ms); for the raw sign rule each subject × Glasser-pair series is linearly interpolated onto the
-33-point spline grid (edge values held at 0 and 1 s). Theta (`Theta.7z`) is not yet done: its contrast file does not
-match its spline file (different connection set, two reversed labels, estimates ≠ spline differences; r = 0.93), so
-the pooled SE cannot be derived from it.
+33-point spline grid (edge values held at 0 and 1 s). `nsd_connectivity/Theta/` holds the same for Theta (`Theta.7z`, updated file set; contrasts match the splines).
 
 **Correction across connections (`*_fdr` outputs, `tables_fdr/`):** the simultaneous band only corrects across time
 within a connection. For each connection, an effective number of independent time points is recovered from its
