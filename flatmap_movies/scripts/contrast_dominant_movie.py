@@ -10,7 +10,7 @@ Region colour: |contrast| region spline z (independence), sequential purple.
 
 Spline z: New = predicted_gc / SE (SE from pointwise CI half-width / 1.96); seen before = familiar_spline.csv est/se.
 
-usage: FLATMAP_G2R=<mapping.csv> python contrast_dominant_movie.py <data_dir> <tables_dir> <out.mp4> [new_vs_seen|recent_vs_old]
+usage: FLATMAP_G2R=<mapping.csv> python contrast_dominant_movie.py <data_dir> <tables_dir> <out.mp4> [new_vs_seen|recent_vs_old] [band label]
 """
 import sys, subprocess, tempfile, shutil
 from pathlib import Path
@@ -28,6 +28,7 @@ from make_movie_helpers import ABBR, split_pair
 
 data_dir, T, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 RO = len(sys.argv) > 4 and sys.argv[4] == 'recent_vs_old'
+BAND = sys.argv[5] if len(sys.argv) > 5 else ''   # optional band label for the title
 A_LAB, B_LAB = ('Recent', 'Old') if RO else ('New', 'Seen before')
 TITLE = 'Recent \u2212 Old' if RO else 'New \u2212 seen before'
 PFX, CTAG = ('recent_vs_old_spline_indep', 'recent_minus_old') if RO else ('three_panel_spline_indep', 'new_minus_familiar')
@@ -85,7 +86,7 @@ for r, xy in F.NODE.items():
             path_effects=[pe.withStroke(linewidth=2.5, foreground='w')])
 ax.set_aspect('equal'); ax.axis('off')
 ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
-fig.text(0.5, 0.965, 'Net Granger causality: ' + TITLE, ha='center', fontsize=17)
+fig.text(0.5, 0.965, 'Net Granger causality: ' + TITLE + (f' \u2014 {BAND}' if BAND else ''), ha='center', fontsize=17)
 ax.legend(handles=[Line2D([0], [0], color=COL['new'], lw=2.5, label=f'{A_LAB} has the larger flow'),
                    Line2D([0], [0], color=COL['seen'], lw=2.5, label=f'{B_LAB} has the larger flow'),
                    Line2D([0], [0], color='0.3', lw=2, ls=(0, (2, 1.5)), label='direction differs between conditions')],

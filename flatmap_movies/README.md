@@ -111,6 +111,8 @@ directions and sender/receiver roles in all figures made from the old data are r
 
 **Band region plots:** `movies/region_timeline_pooled_peak_delta.svg`, `Theta/movies/region_timeline_pooled_peak_theta.svg`, `Alpha/movies/region_timeline_pooled_peak_alpha.svg` (+ `.png`, `.csv`): peak-ordered region × time plots of the pooled spline result (spline z, independence), showing only regions with at least one significant connection (Delta 29, Theta 29, Alpha 23 of 34).
 
+**Band contrast movies:** `movies/gc_new_minus_seen_before_dominant.mp4` (Delta), `Theta/movies/…` and `Alpha/movies/…`: New − seen before with dominant-condition arrows, continuous areas, band in the title. Theta and Alpha contrast tables were built with `new_vs_familiar.py` and `three_panel_movie.py … new_vs_seen spline_indep` as for Delta.
+
 **Frequency bands:** everything directly in `nsd_connectivity/` is the **Delta (2–4 Hz)** band (`nsd_connectivity.7z`).
 `nsd_connectivity/Alpha/` holds the pooled spline movie for Alpha (`Alpha.7z`). Alpha's raw data are on two offset
 40-point grids (~25 ms); for the raw sign rule each subject × Glasser-pair series is linearly interpolated onto the
