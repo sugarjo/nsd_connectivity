@@ -1,0 +1,131 @@
+"""Single-panel movie of a contrast (New - seen before) with arrows oriented by the dominant condition.
+
+Arrows = the contrast panel's selected connections (three_panel_spline_indep_new_minus_familiar_selected_cells.csv).
+For each arrow (connection, time):
+  - direction & colour: the condition (New or seen before) with the larger |spline z| on that connection at that
+    time; teal = New, orange = seen before; arrowhead follows that condition's flow;
+  - dotted line: New and seen before flow in opposite directions on the connection (spline z signs differ);
+  - width: |contrast spline z| (difference).
+Region colour: |contrast| region spline z (independence), sequential purple.
+
+Spline z: New = predicted_gc / SE (SE from pointwise CI half-width / 1.96); seen before = familiar_spline.csv est/se.
+
+usage: FLATMAP_G2R=<mapping.csv> python contrast_dominant_movie.py <data_dir> <tables_dir> <out.mp4>
+"""
+import sys, subprocess, tempfile, shutil
+from pathlib import Path
+import numpy as np, pandas as pd
+import matplotlib; matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import matplotlib.collections as mc
+import matplotlib.patheffects as pe
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+from matplotlib.lines import Line2D
+
+sys.path.insert(0, str(Path(__file__).parent))
+import flatmap as F
+from make_movie_helpers import ABBR, split_pair
+
+data_dir, T, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+Z, TMAX, NMAX = 1.959964, 6.0, 6.0
+F.place_subcortical((185, -150), (135, -150))
+SUB_BOX = (110, -168, 100, 36)
+COL = {'new': '#01665e', 'seen': '#b35806'}
+
+con = pd.read_csv(T / 'three_panel_spline_indep_new_minus_familiar_selected_cells.csv')   # t = contrast spline z
+reg = pd.read_csv(T / 'three_panel_spline_indep_new_minus_familiar_region_netflow_stats.csv')
+sp = pd.read_csv(data_dir / 'ROIs_all_splines.csv', index_col=0)
+sp = sp[sp.Memory_Stage == 'New']
+zn = (sp.predicted_gc / ((sp.upper_ci - sp.lower_ci) / (2 * Z))).set_axis(pd.MultiIndex.from_frame(sp[['ROIs', 'Time']]))
+fs = pd.read_csv(T / 'familiar_spline.csv')
+zf = (fs.est / fs.se).set_axis(pd.MultiIndex.from_frame(fs[['ROIs', 'Time']]))
+con['z_new'] = [zn.get((r, t), np.nan) for r, t in zip(con.ROIs, con.Time)]
+con['z_seen'] = [zf.get((r, t), np.nan) for r, t in zip(con.ROIs, con.Time)]
+con['dom'] = np.where(con.z_new.abs() >= con.z_seen.abs(), 'new', 'seen')
+con['dom_z'] = np.where(con.dom == 'new', con.z_new, con.z_seen)
+con['flip'] = np.sign(con.z_new) != np.sign(con.z_seen)
+con.to_csv(T / 'contrast_dominant_new_minus_seen_cells.csv', index=False)
+print(f"arrows {len(con)}: New dominant {int((con.dom == 'new').sum())}, seen-before dominant "
+      f"{int((con.dom == 'seen').sum())}, direction flipped between conditions {int(con.flip.sum())}")
+
+pairs = {p: split_pair(p) for p in con.ROIs.unique()}
+times = np.sort(pd.read_csv(T / 'familiar_spline.csv', usecols=['Time']).Time.unique())
+acmap = matplotlib.colors.LinearSegmentedColormap.from_list('absP', plt.get_cmap('Purples')(np.linspace(0.18, 1, 256)))
+anorm = matplotlib.colors.Normalize(0, NMAX)
+
+fig = plt.figure(figsize=(12, 9.6), dpi=110)
+ax = fig.add_axes([0.01, 0.135, 0.98, 0.80])
+face_reg = F.vreg[F.FACES_CTX[:, 0]]
+pc = mc.PolyCollection(F.XY[F.FACES_CTX], facecolors='0.92', edgecolors='none', antialiased=False, zorder=0)
+ax.add_collection(pc)
+e = np.vstack([F.FACES_CTX[:, [0, 1]], F.FACES_CTX[:, [1, 2]], F.FACES_CTX[:, [2, 0]]])
+b = e[F.vlab[e[:, 0]] != F.vlab[e[:, 1]]]
+rb = F.vreg[b[:, 0]] != F.vreg[b[:, 1]]
+ax.add_collection(mc.LineCollection(F.XY[b[~rb]], colors='w', linewidths=0.25, alpha=.6, zorder=1))
+ax.add_collection(mc.LineCollection(F.XY[b[rb]], colors='0.45', linewidths=0.55, zorder=1))
+ax.add_patch(FancyBboxPatch(SUB_BOX[:2], SUB_BOX[2], SUB_BOX[3], boxstyle='round,pad=2', fc='0.97', ec='0.5',
+                            lw=0.7, ls='--', zorder=1))
+sub_marks = {}
+for r, xy in F.NODE.items():
+    if r in F.SUBCORT:
+        sub_marks[r] = ax.plot(*xy, marker='s', ms=20, mfc='0.92', mec='0.3', mew=0.9, zorder=3)[0]
+    ax.plot(*xy, marker='o', ms=4, mfc='k', mec='w', mew=0.6, zorder=6)
+    ax.text(xy[0], xy[1] + 5 + (5 if r in F.SUBCORT else 0), ABBR[r], ha='center', va='bottom', fontsize=9, zorder=7,
+            path_effects=[pe.withStroke(linewidth=2.5, foreground='w')])
+ax.set_aspect('equal'); ax.axis('off')
+ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
+fig.text(0.5, 0.965, 'Net Granger causality: New − seen before', ha='center', fontsize=17)
+ax.legend(handles=[Line2D([0], [0], color=COL['new'], lw=2.5, label='New has the larger flow'),
+                   Line2D([0], [0], color=COL['seen'], lw=2.5, label='Seen before has the larger flow'),
+                   Line2D([0], [0], color='0.3', lw=2, ls=(0, (2, 1.5)), label='direction differs between conditions')],
+          loc='lower left', fontsize=9, frameon=False, title='Arrow direction from', title_fontsize=9)
+cax = fig.add_axes([0.71, 0.085, 0.21, 0.016])
+cb = fig.colorbar(plt.cm.ScalarMappable(norm=anorm, cmap=acmap), cax=cax, orientation='horizontal')
+cb.set_label('Region |difference| (spline z)', fontsize=10); cb.ax.tick_params(labelsize=8)
+cb.ax.xaxis.set_label_position('top')
+fig.text(0.5, 0.02, 'Arrows: New − seen before spline contrast; width = |difference| (spline z, capped at 6); direction and '
+         'colour from the condition with the larger |spline z|.\nSeen before = (Old + Recent)/2. Region colour: size of the '
+         'region’s difference over its arrowed connections (independence). Grey = no arrows.',
+         ha='center', fontsize=8.5, color='0.3')
+tax = fig.add_axes([0.05, 0.108, 0.45, 0.012])
+tax.set_xlim(times[0], times[-1]); tax.set_ylim(0, 1); tax.set_yticks([]); tax.tick_params(labelsize=8)
+tax.set_facecolor('0.92')
+for sp_ in tax.spines.values(): sp_.set_visible(False)
+tbar = tax.barh(0.5, 0, height=1, left=times[0], color='0.3')[0]
+ttxt = fig.text(0.52, 0.114, '', fontsize=14, va='center', family='monospace')
+cnt = ax.text(0.01, 0.99, '', transform=ax.transAxes, va='top', fontsize=10, color='0.3')
+
+gc_ = {t: x for t, x in con.groupby('Time')}
+gr = {t: x.set_index('region').t for t, x in reg.groupby('Time')}
+tmp = Path(tempfile.mkdtemp())
+for fi, t in enumerate(times):
+    nt = gr.get(t, pd.Series(dtype=float))
+    rc = {r: (np.array(acmap(anorm(min(abs(nt[r]), NMAX))))[:3] * 0.85 + 0.15 if r in nt.index
+              else np.array([.92, .92, .92])) for r in F.REGIONS}
+    fc = np.full((len(face_reg), 3), 0.92)
+    for i, r in enumerate(F.REGIONS):
+        fc[face_reg == i] = rc[r]
+    pc.set_facecolors(fc)
+    for r, mk in sub_marks.items():
+        mk.set_markerfacecolor(rc[r])
+    artists = []
+    dd = gc_.get(t, con.iloc[:0]).assign(a=lambda x: x.t.abs()).sort_values('a')
+    for r in dd.itertuples():
+        a_, b_ = pairs[r.ROIs]
+        if r.dom_z < 0:
+            a_, b_ = b_, a_
+        lw = 1.0 + 3.5 * min(abs(r.t) / TMAX, 1)
+        ar = FancyArrowPatch(F.NODE[a_], F.NODE[b_], connectionstyle='arc3,rad=0.18',
+                             arrowstyle=f'-|>,head_length={3 + lw:.1f},head_width={1.5 + lw * 0.6:.1f}',
+                             lw=lw, color=COL[r.dom], alpha=0.95, shrinkA=4, shrinkB=6, zorder=5,
+                             linestyle=(0, (2, 1.5)) if r.flip else '-')
+        ax.add_patch(ar); artists.append(ar)
+    cnt.set_text(f'{len(dd)} connections')
+    tbar.set_width(t - times[0]); ttxt.set_text(f't = {t:.3f}')
+    fig.savefig(tmp / f'f{fi:03d}.png', dpi=110)
+    for a_ in artists: a_.remove()
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '4', '-i', str(tmp / 'f%03d.png'),
+                '-vf', 'tpad=stop_mode=clone:stop_duration=2,pad=ceil(iw/2)*2:ceil(ih/2)*2',
+                '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', str(out)], check=True)
+shutil.copy(tmp / f'f{len(times) // 2:03d}.png', out.with_suffix('.png'))
+print('wrote', out)

@@ -95,6 +95,8 @@ directions and sender/receiver roles in all figures made from the old data are r
 
 `movies/region_timeline_new_vs_seen_before_spline_indep.svg`/`.png` (and the movie `gc_new_vs_seen_before_3panel_spline_indep.mp4`): New | seen before | New − seen before on the new data, spline z with independent SEs, same rules as the three-panel figures (no correction across connections); rows ordered by the contrast panel.
 
+`movies/gc_new_minus_seen_before_dominant.mp4` (`scripts/contrast_dominant_movie.py`): the New − seen before contrast arrows only; direction and colour from the condition with the larger |spline z| (teal = New, orange = seen before), dotted where New and seen before flow in opposite directions, width = |difference|; regions coloured by |difference| (purple). Per-arrow details: `tables/contrast_dominant_new_minus_seen_cells.csv`.
+
 **Correction across connections (`*_fdr` outputs, `tables_fdr/`):** the simultaneous band only corrects across time
 within a connection. For each connection, an effective number of independent time points is recovered from its
 simultaneous critical value c (1 − (1 − p(c))^N_eff = 0.05); its global p-value is 1 − (1 − p_min)^N_eff, with p_min
