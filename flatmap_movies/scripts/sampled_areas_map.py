@@ -4,7 +4,9 @@ Colours come from a large categorical palette (colorcet glasbey) and are assigne
 ROIs on the flatmap get clearly different colours (greedy: each ROI takes the palette colour that is
 furthest, in CIELAB, from its already-coloured neighbours). Every ROI is also labelled on the map.
 
-usage: FLATMAP_G2R=<mapping.csv> python sampled_areas_map.py <data_used.csv> <out.png>
+usage: FLATMAP_G2R=<mapping.csv> python sampled_areas_map.py <data_used.csv> <out.png|out.svg> [subjects]
+  subjects: label each ROI on the map with its number of subjects
+  The surface is rasterised in vector outputs (SVG/PDF) to keep the file small; text stays vector.
 """
 import sys
 from pathlib import Path
@@ -22,6 +24,10 @@ sys.path.insert(0, str(Path(__file__).parent))
 import flatmap as F
 
 data_used, out = Path(sys.argv[1]), Path(sys.argv[2])
+LABEL_SUBJECTS = 'subjects' in sys.argv[3:]
+DISPLAY_NAME = {'S1_S2': 'S1'}   # display-only renames (ROI names in the data are unchanged)
+dn = lambda r: DISPLAY_NAME.get(r, r)
+plt.rcParams['svg.fonttype'] = 'none'   # keep text as editable text in SVG
 
 # Display-only fill: unsampled Glasser parcels that join an ROI's separate pieces into one continuous area.
 # Bridges were found as the fewest unsampled parcels connecting the pieces on the surface; for EVC the
@@ -77,12 +83,13 @@ fc = np.full((len(F.FACES_CTX), 3), 0.90)
 face_reg = F.vreg[F.FACES_CTX[:, 0]]
 for i, r in enumerate(F.REGIONS):
     fc[face_reg == i] = np.array(COL[r]) * 0.88 + 0.12
-ax.add_collection(mc.PolyCollection(F.XY[F.FACES_CTX], facecolors=fc, edgecolors='none', antialiased=False, zorder=0))
+ax.add_collection(mc.PolyCollection(F.XY[F.FACES_CTX], facecolors=fc, edgecolors='none', antialiased=False, zorder=0,
+                                    rasterized=True))
 b = e[F.vlab[e[:, 0]] != F.vlab[e[:, 1]]]
 b = b[(F.vlab[b[:, 0]] > 0) & (F.vlab[b[:, 1]] > 0)]
 rbd = F.vreg[b[:, 0]] != F.vreg[b[:, 1]]
-ax.add_collection(mc.LineCollection(F.XY[b[~rbd]], colors='w', linewidths=0.25, alpha=0.7, zorder=1))
-ax.add_collection(mc.LineCollection(F.XY[b[rbd]], colors='0.25', linewidths=0.6, zorder=1))
+ax.add_collection(mc.LineCollection(F.XY[b[~rbd]], colors='w', linewidths=0.25, alpha=0.7, zorder=1, rasterized=True))
+ax.add_collection(mc.LineCollection(F.XY[b[rbd]], colors='0.25', linewidths=0.6, zorder=1, rasterized=True))
 ax.add_patch(FancyBboxPatch(SUB_BOX[:2], SUB_BOX[2], SUB_BOX[3], boxstyle='round,pad=2', fc='0.97', ec='0.5',
                             lw=0.7, ls='--', zorder=1))
 ax.text(SUB_BOX[0] + SUB_BOX[2] / 2, SUB_BOX[1] - 7, 'subcortical', ha='center', va='top', fontsize=9, color='0.4',
@@ -90,11 +97,13 @@ ax.text(SUB_BOX[0] + SUB_BOX[2] / 2, SUB_BOX[1] - 7, 'subcortical', ha='center',
 for r, xy in F.NODE.items():
     if r in F.SUBCORT:
         ax.add_patch(Rectangle((xy[0] - 9, xy[1] - 9), 18, 18, fc=COL[r], ec='0.2', lw=0.8, zorder=3))
-    ax.text(xy[0], xy[1], r, ha='center', va='center', fontsize=8.5, fontweight='bold', zorder=7,
+    ax.text(xy[0], xy[1], f'{dn(r)}\n{nsub.get(r, 0)}' if LABEL_SUBJECTS else dn(r), ha='center', va='center',
+            fontsize=8.5, fontweight='bold', zorder=7, linespacing=1.0,
             path_effects=[pe.withStroke(linewidth=2.6, foreground='w')])
 ax.set_aspect('equal'); ax.axis('off')
 ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
-fig.text(0.02, 0.965, f'Sampled regions of interest ({len(F.REGIONS)} ROIs, {d.subjID.nunique()} subjects)',
+fig.text(0.02, 0.965, f'Sampled regions of interest ({len(F.REGIONS)} ROIs, {d.subjID.nunique()} subjects)'
+         + (' \u2014 labels: ROI and number of subjects' if LABEL_SUBJECTS else ''),
          fontsize=15)
 fig.text(0.02, 0.006, 'Left-hemisphere flatmap (HCP S1200 fs_LR 32k); Glasser MMP1.0 parcels grouped into ROIs; data pooled '
          'across hemispheres. Light grey: parcels not sampled. Labels at each ROI’s most interior point.\n'
@@ -104,7 +113,7 @@ fig.text(0.02, 0.006, 'Left-hemisphere flatmap (HCP S1200 fs_LR 32k); Glasser MM
 
 # legend: swatch, ROI, Glasser parcels, subjects / connections
 lax = fig.add_axes([0.70, 0.05, 0.29, 0.88]); lax.axis('off')
-rows = sorted(F.REGIONS, key=str.lower)
+rows = sorted(F.REGIONS, key=lambda r: dn(r).lower())
 lax.text(0.0, 1.0, 'ROI', fontsize=8, fontweight='bold', va='top')
 lax.text(0.17, 1.0, 'Glasser parcels', fontsize=8, fontweight='bold', va='top')
 lax.text(0.86, 1.0, 'subj', fontsize=8, fontweight='bold', va='top', ha='right')
@@ -114,7 +123,7 @@ for k, r in enumerate(rows):
     y = 1.0 - (k + 1.2) * dy
     lax.add_patch(Rectangle((0.0, y - dy * 0.35), 0.035, dy * 0.7, fc=COL[r], ec='0.3', lw=0.4,
                             transform=lax.transAxes))
-    lax.text(0.045, y, r, fontsize=7.5, va='center')
+    lax.text(0.045, y, dn(r), fontsize=7.5, va='center')
     parcels = sorted(g for g, rr in F.g2r.items() if rr == r)
     txt = ', '.join(parcels) + (' + ' + ', '.join(p_ + '*' for p_ in DISPLAY_FILL[r]) if r in DISPLAY_FILL else '')
     if len(txt) > 44:
@@ -122,8 +131,8 @@ for k, r in enumerate(rows):
     lax.text(0.17, y, txt, fontsize=6.6, va='center', color='0.25')
     lax.text(0.86, y, str(nsub.get(r, 0)), fontsize=7.5, va='center', ha='right')
     lax.text(1.0, y, str(ncon.get(r, 0)), fontsize=7.5, va='center', ha='right')
-fig.savefig(out)
-pd.DataFrame({'roi': rows, 'colour': [matplotlib.colors.to_hex(COL[r]) for r in rows],
+fig.savefig(out, dpi=200)
+pd.DataFrame({'roi': [dn(r) for r in rows], 'roi_in_data': rows, 'colour': [matplotlib.colors.to_hex(COL[r]) for r in rows],
               'glasser_parcels': [', '.join(sorted(g for g, rr in F.g2r.items() if rr == r)) for r in rows],
               'subjects': [nsub.get(r, 0) for r in rows], 'connections': [ncon.get(r, 0) for r in rows]}
              ).to_csv(out.with_suffix('.csv'), index=False)
