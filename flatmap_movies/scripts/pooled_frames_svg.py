@@ -1,0 +1,97 @@
+"""Selected frames of the spline-valued pooled movie as one figure (SVG/PDF/PNG by extension).
+
+Reads the tables written by make_pooled_movie.py (pooled_spline, spline_indep):
+  <prefix>_selected_cells.csv          arrows (direction & width from spline z = pooled_gc / spline_se)
+  <prefix2>_region_netflow_stats.csv   region colours (spline z, independence)
+Each panel shows one time point; one shared colour bar.
+
+usage: FLATMAP_G2R=<mapping.csv> python pooled_frames_svg.py <tables_dir> <out.svg> <t1,t2,...> (seconds)
+"""
+import sys
+from pathlib import Path
+import numpy as np, pandas as pd
+import matplotlib; matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import matplotlib.collections as mc
+import matplotlib.patheffects as pe
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+from matplotlib.colors import TwoSlopeNorm
+
+sys.path.insert(0, str(Path(__file__).parent))
+import flatmap as F
+from make_movie_helpers import ABBR, split_pair
+
+T, out = Path(sys.argv[1]), Path(sys.argv[2])
+FRAMES = [float(x) for x in sys.argv[3].split(',')]
+plt.rcParams['svg.fonttype'] = 'none'
+F.place_subcortical((185, -150), (135, -150))
+SUB_BOX = (110, -168, 100, 36)
+TMAX = NMAX = 6.0
+
+arr = pd.read_csv(T / 'pooled_spline_spline_indep_selected_cells.csv')
+arr['z'] = arr.pooled_gc / arr.spline_se
+net = pd.read_csv(T / 'pooled_spline_indep_region_netflow_stats.csv')
+pairs = {p: split_pair(p) for p in arr.ROIs.unique()}
+times = np.sort(arr.Time.unique())
+cmap = plt.get_cmap('RdBu_r'); norm = TwoSlopeNorm(0, -NMAX, NMAX)
+
+face_reg = F.vreg[F.FACES_CTX[:, 0]]
+e = np.vstack([F.FACES_CTX[:, [0, 1]], F.FACES_CTX[:, [1, 2]], F.FACES_CTX[:, [2, 0]]])
+b = e[F.vlab[e[:, 0]] != F.vlab[e[:, 1]]]
+rb = F.vreg[b[:, 0]] != F.vreg[b[:, 1]]
+
+ncol = 3
+nrow = int(np.ceil((len(FRAMES) + 1) / ncol))
+fig = plt.figure(figsize=(5.2 * ncol, 4.3 * nrow + 0.6), dpi=200)
+W, Hp = 1 / ncol, (1 - 0.6 / (4.3 * nrow + 0.6)) / nrow
+axes = []
+for i in range(len(FRAMES) + 1):
+    r_, c_ = divmod(i, ncol)
+    axes.append(fig.add_axes([c_ * W + 0.005, 1 - 0.6 / (4.3 * nrow + 0.6) - (r_ + 1) * Hp + 0.01, W - 0.01, Hp - 0.03]))
+
+for ax, t in zip(axes, FRAMES):
+    t = times[np.argmin(np.abs(times - t))]
+    nt = net[np.isclose(net.Time, t)].set_index('region').t
+    rc = {r: (np.array(cmap(norm(np.clip(nt[r], -NMAX, NMAX))))[:3] * 0.85 + 0.15 if r in nt.index
+              else np.array([.92, .92, .92])) for r in F.REGIONS}
+    fc = np.full((len(face_reg), 3), 0.92)
+    for i, r in enumerate(F.REGIONS):
+        fc[face_reg == i] = rc[r]
+    ax.add_collection(mc.PolyCollection(F.XY[F.FACES_CTX], facecolors=fc, edgecolors='none', antialiased=False,
+                                        zorder=0, rasterized=True))
+    ax.add_collection(mc.LineCollection(F.XY[b[~rb]], colors='w', linewidths=0.2, alpha=.6, zorder=1, rasterized=True))
+    ax.add_collection(mc.LineCollection(F.XY[b[rb]], colors='0.45', linewidths=0.4, zorder=1, rasterized=True))
+    ax.add_patch(FancyBboxPatch(SUB_BOX[:2], SUB_BOX[2], SUB_BOX[3], boxstyle='round,pad=2', fc='0.97', ec='0.5',
+                                lw=0.6, ls='--', zorder=1))
+    for r, xy in F.NODE.items():
+        if r in F.SUBCORT:
+            ax.plot(*xy, marker='s', ms=11, mfc=rc[r], mec='0.3', mew=0.7, zorder=3)
+        ax.plot(*xy, marker='o', ms=2.5, mfc='k', mec='w', mew=0.4, zorder=6)
+        ax.text(xy[0], xy[1] + 5 + (4 if r in F.SUBCORT else 0), ABBR[r], ha='center', va='bottom', fontsize=6,
+                zorder=7, path_effects=[pe.withStroke(linewidth=1.8, foreground='w')])
+    dd = arr[np.isclose(arr.Time, t)].assign(a=lambda x: x.z.abs()).sort_values('a')
+    for r in dd.itertuples():
+        a_, b_ = pairs[r.ROIs]
+        if r.z < 0:
+            a_, b_ = b_, a_
+        lw = 0.7 + 2.8 * min(abs(r.z) / TMAX, 1)
+        ax.add_patch(FancyArrowPatch(F.NODE[a_], F.NODE[b_], connectionstyle='arc3,rad=0.18',
+                                     arrowstyle=f'-|>,head_length={2.2 + lw:.1f},head_width={1.0 + lw * 0.6:.1f}',
+                                     lw=lw, color='0.12', alpha=0.9, shrinkA=3, shrinkB=4, zorder=5))
+    ax.set_aspect('equal'); ax.axis('off')
+    ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
+    ax.set_title(f'{t * 1000:.0f} ms', fontsize=13, fontweight='bold', loc='left', pad=2)
+    ax.text(1.0, 1.0, f'{len(dd)} connections', transform=ax.transAxes, ha='right', va='bottom', fontsize=9,
+            color='0.3')
+
+# last slot: colour bar
+cax_host = axes[len(FRAMES)]; cax_host.axis('off')
+pos = cax_host.get_position()
+cax = fig.add_axes([pos.x0 + pos.width * 0.15, pos.y0 + pos.height * 0.5, pos.width * 0.7, 0.018])
+cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation='horizontal')
+cb.set_label('Region spline z', fontsize=11); cb.ax.xaxis.set_label_position('top'); cb.ax.tick_params(labelsize=9)
+cax.text(-0.03, 0.5, 'Inputs', transform=cax.transAxes, ha='right', va='center', fontsize=10)
+cax.text(1.03, 0.5, 'Outputs', transform=cax.transAxes, ha='left', va='center', fontsize=10)
+fig.text(0.5, 1 - 0.25 / (4.3 * nrow + 0.6), 'Net Granger causality', ha='center', va='center', fontsize=16)
+fig.savefig(out, dpi=200)
+print('wrote', out)

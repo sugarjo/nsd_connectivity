@@ -89,6 +89,8 @@ movie (spline z, independence region z) on the new data. Sign convention (confir
 means A→B. For the same `A-B` labels the old `ROIs_all_splines.7z` data have the opposite sign (r = −0.95), so arrow
 directions and sender/receiver roles in all figures made from the old data are reversed relative to the new data.
 
+`movies/gc_pooled_spline_frames.svg`: five frames of that movie (125, 219, 312, 406, 500 ms), the smallest evenly spaced set of time points in which every one of its 44 connections appears at least once; made with `scripts/pooled_frames_svg.py`.
+
 `scripts/glasser_to_region_nsd_connectivity.csv` maps Glasser parcels to the new ROIs (inferred from `ROIs`/`G1`/`G2`;
 `R1`/`R2` are again swapped in ~20% of rows). `flatmap.py` uses it when `FLATMAP_G2R` points to it:
 
