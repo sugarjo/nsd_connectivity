@@ -47,6 +47,7 @@ PFX = 'recent_vs_old' if RO else 'three_panel'
 SPLINE_VALUES = len(sys.argv) > 5 and sys.argv[5] in ('spline', 'spline_indep')   # display spline z instead of raw t
 INDEP = len(sys.argv) > 5 and sys.argv[5] == 'spline_indep'   # region z assuming independent connections
 BONF = next((int(x[4:]) for x in sys.argv[6:] if x.startswith('bonf') and x[4:].isdigit()), 1)   # e.g. bonf3: p x 3 for contrasts
+FDR_ANOVA = 'fdranova' in sys.argv[6:]   # contrast: keep only connections with FDR_anova.p < .05
 ABS_CON = 'abs_contrast' in sys.argv[6:]   # contrast panel regions coloured by |difference| with a sequential colour map
 DOM_ARROWS = 'dominant_arrows' in sys.argv[6:]   # contrast arrows: direction & colour from the condition with larger |value|
 DOM_COL = {'New': '#01665e', 'Familiar': '#b35806'}   # teal = first condition (Recent / New), orange = second (Old / seen before)
@@ -54,6 +55,8 @@ if SPLINE_VALUES:
     PFX += '_spline_indep' if INDEP else '_spline'
 if BONF > 1:
     PFX += f'_bonf{BONF}'
+if FDR_ANOVA:
+    PFX += '_fdranova'
 Z, MIN_RUN, TMAX, NMAX = 1.959964, 3, 10.0, 5.0
 GREY_ARROW = '0.3'   # contrast-only arrows: between black arrows (0.12) and region borders (0.45)
 if SPLINE_VALUES:
@@ -176,6 +179,13 @@ if BONF > 1:
     spl[CON_SLOT] = k_
     print(f'Bonferroni x{BONF} on contrast: critical value median {np.nanmedian(crit0):.2f} -> {np.nanmedian(crit1):.2f}; '
           f'significant time points {n_before} -> {int(k_.sig.sum())}')
+if FDR_ANOVA:
+    ok = set(c.groupby('ROIs')['FDR_anova.p'].first().loc[lambda x: x < 0.05].index)
+    k_ = spl[CON_SLOT].copy()
+    n_before = int(k_.sig.sum())
+    k_['sig'] = k_.sig & k_.ROIs.isin(ok)
+    spl[CON_SLOT] = k_
+    print(f'FDR_anova.p < .05: {len(ok)} connections; contrast significant time points {n_before} -> {int(k_.sig.sum())}')
 pairs = {p: split_pair(p) for p in subj['New'].ROIs.unique()}
 arrows, nets, rawt = {}, {}, {}
 TAGS = ({'New': 'recent', 'Familiar': 'old', 'New − familiar': 'recent_minus_old'} if RO else
