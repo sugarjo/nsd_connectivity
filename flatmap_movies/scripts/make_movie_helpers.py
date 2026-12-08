@@ -14,7 +14,10 @@ ABBR = {
     'Supramarginal gyrus': 'SMG', 'Temporal Area 1': 'TA1', 'Temporal Area 2': 'TA2',
     'Temporal Pole': 'TP', 'Temporo_Parieto_Occipital Junction': 'TPOJ',
     'Ventrolateral prefrontal cortex': 'vlPFC'}
-assert set(ABBR) == set(F.REGIONS), set(F.REGIONS) ^ set(ABBR)
+DISPLAY_NAME = {'S1_S2': 'S1'}   # display-only renames for the nsd_connectivity dataset
+if set(ABBR) != set(F.REGIONS):
+    # another dataset/mapping (e.g. nsd_connectivity, whose ROI names are already short): use them as labels
+    ABBR = {r: DISPLAY_NAME.get(r, r) for r in F.REGIONS}
 
 
 def split_pair(lbl):
