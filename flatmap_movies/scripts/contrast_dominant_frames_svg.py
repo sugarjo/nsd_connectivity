@@ -25,6 +25,8 @@ T, out = Path(sys.argv[1]), Path(sys.argv[2])
 FRAMES = [float(x) for x in sys.argv[3].split(',')]
 RO = len(sys.argv) > 4 and sys.argv[4] == 'recent_vs_old'
 BAND = sys.argv[5] if len(sys.argv) > 5 else ''
+BONF = next((int(x[4:]) for x in sys.argv[6:] if x.startswith('bonf') and x[4:].isdigit()), 1)
+SFX = f'_bonf{BONF}' if BONF > 1 else ''
 A_LAB, B_LAB = ('Recent', 'Old') if RO else ('New', 'Seen before')
 TITLE = 'Recent \u2212 Old' if RO else 'New \u2212 seen before'
 LABELS = next((a.split('=', 1)[1].split(',') for a in sys.argv[6:] if a.startswith('labels=')), None)
@@ -37,9 +39,9 @@ SUB_BOX = (110, -168, 100, 36)
 TMAX = NMAX = 6.0
 COL = {'new': '#01665e', 'seen': '#b35806'}
 
-con = pd.read_csv(T / ('contrast_dominant_recent_minus_old_cells.csv' if RO else 'contrast_dominant_new_minus_seen_cells.csv'))
-reg = pd.read_csv(T / ('recent_vs_old_spline_indep_recent_minus_old_region_netflow_stats.csv' if RO else
-                       'three_panel_spline_indep_new_minus_familiar_region_netflow_stats.csv'))
+con = pd.read_csv(T / (('contrast_dominant_recent_minus_old' if RO else 'contrast_dominant_new_minus_seen') + SFX + '_cells.csv'))
+reg = pd.read_csv(T / (f'recent_vs_old_spline_indep{SFX}_recent_minus_old_region_netflow_stats.csv' if RO else
+                       f'three_panel_spline_indep{SFX}_new_minus_familiar_region_netflow_stats.csv'))
 pairs = {p: split_pair(p) for p in con.ROIs.unique()}
 times = np.sort(pd.read_csv(T / 'familiar_spline.csv', usecols=['Time']).Time.unique())
 acmap = matplotlib.colors.LinearSegmentedColormap.from_list('absP', plt.get_cmap('Purples')(np.linspace(0.18, 1, 256)))
