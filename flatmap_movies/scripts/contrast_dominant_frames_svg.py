@@ -27,6 +27,10 @@ RO = len(sys.argv) > 4 and sys.argv[4] == 'recent_vs_old'
 BAND = sys.argv[5] if len(sys.argv) > 5 else ''
 A_LAB, B_LAB = ('Recent', 'Old') if RO else ('New', 'Seen before')
 TITLE = 'Recent \u2212 Old' if RO else 'New \u2212 seen before'
+LABELS = next((a.split('=', 1)[1].split(',') for a in sys.argv[6:] if a.startswith('labels=')), None)
+if LABELS:   # custom condition names, e.g. labels=Within day,Between days
+    A_LAB, B_LAB = LABELS
+    TITLE = f'{A_LAB} \u2212 {B_LAB}'
 plt.rcParams['svg.fonttype'] = 'none'
 F.place_subcortical((185, -150), (135, -150))
 SUB_BOX = (110, -168, 100, 36)

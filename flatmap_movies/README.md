@@ -117,6 +117,8 @@ directions and sender/receiver roles in all figures made from the old data are r
 
 **Band contrast figures:** `movies/gc_new_minus_seen_before_frames_delta.svg`, `Theta/movies/…_theta.svg`, `Alpha/movies/…_alpha.svg`: New − seen before (dominant-condition arrows) at the same 5 evenly spaced time points (62, 250, 438, 625, 812 ms; ~188 ms apart), the evenly spaced set showing the most contrast connections: Delta 88%, Theta 81%, Alpha 80%.
 
+**Within day vs Between days figures:** `movies/gc_within_minus_between_days_frames_delta.svg`, `Theta/movies/…_theta.svg`, `Alpha/movies/…_alpha.svg`: the Recent − Old contrast, labelled Within day (= Recent) and Between days (= Old), at the same 5 time points as the New − seen before figures (62, 250, 438, 625, 812 ms). Contrast connections shown: Delta 54/62, Theta 40/56, Alpha 23/40. Theta and Alpha Recent − Old tables built with `three_panel_movie.py … recent_vs_old spline_indep`.
+
 **Frequency bands:** everything directly in `nsd_connectivity/` is the **Delta (2–4 Hz)** band (`nsd_connectivity.7z`).
 `nsd_connectivity/Alpha/` holds the pooled spline movie for Alpha (`Alpha.7z`). Alpha's raw data are on two offset
 40-point grids (~25 ms); for the raw sign rule each subject × Glasser-pair series is linearly interpolated onto the
