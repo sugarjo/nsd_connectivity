@@ -5,7 +5,7 @@ Reads the tables written by make_pooled_movie.py (pooled_spline, spline_indep):
   <prefix2>_region_netflow_stats.csv   region colours (spline z, independence)
 Each panel shows one time point; one shared colour bar.
 
-usage: FLATMAP_G2R=<mapping.csv> python pooled_frames_svg.py <tables_dir> <out.svg> <t1,t2,...> (seconds)
+usage: FLATMAP_G2R=<mapping.csv> python pooled_frames_svg.py <tables_dir> <out.svg> <t1,t2,...> (seconds) [title]
 """
 import sys
 from pathlib import Path
@@ -23,6 +23,7 @@ from make_movie_helpers import ABBR, split_pair
 
 T, out = Path(sys.argv[1]), Path(sys.argv[2])
 FRAMES = [float(x) for x in sys.argv[3].split(',')]
+TITLE = sys.argv[4] if len(sys.argv) > 4 else 'Net Granger causality'
 plt.rcParams['svg.fonttype'] = 'none'
 F.place_subcortical((185, -150), (135, -150))
 SUB_BOX = (110, -168, 100, 36)
@@ -92,6 +93,6 @@ cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientat
 cb.set_label('Region spline z', fontsize=11); cb.ax.xaxis.set_label_position('top'); cb.ax.tick_params(labelsize=9)
 cax.text(-0.03, 0.5, 'Inputs', transform=cax.transAxes, ha='right', va='center', fontsize=10)
 cax.text(1.03, 0.5, 'Outputs', transform=cax.transAxes, ha='left', va='center', fontsize=10)
-fig.text(0.5, 1 - 0.25 / (4.3 * nrow + 0.6), 'Net Granger causality', ha='center', va='center', fontsize=16)
+fig.text(0.5, 1 - 0.25 / (4.3 * nrow + 0.6), TITLE, ha='center', va='center', fontsize=16)
 fig.savefig(out, dpi=200)
 print('wrote', out)
