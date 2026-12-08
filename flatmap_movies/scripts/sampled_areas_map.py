@@ -6,6 +6,7 @@ furthest, in CIELAB, from its already-coloured neighbours). Every ROI is also la
 
 usage: FLATMAP_G2R=<mapping.csv> python sampled_areas_map.py <data_used.csv> <out.png|out.svg> [subjects]
   subjects: label each ROI on the map with its number of subjects
+  color_subjects: colour ROIs by number of subjects (sequential scale) instead of one colour per ROI
   The surface is rasterised in vector outputs (SVG/PDF) to keep the file small; text stays vector.
 """
 import sys
@@ -25,6 +26,7 @@ import flatmap as F
 
 data_used, out = Path(sys.argv[1]), Path(sys.argv[2])
 LABEL_SUBJECTS = 'subjects' in sys.argv[3:]
+COLOR_SUBJECTS = 'color_subjects' in sys.argv[3:]
 DISPLAY_NAME = {'S1_S2': 'S1'}   # display-only renames (ROI names in the data are unchanged)
 dn = lambda r: DISPLAY_NAME.get(r, r)
 plt.rcParams['svg.fonttype'] = 'none'   # keep text as editable text in SVG
@@ -75,6 +77,11 @@ for r in order:
             best, bestd = k, dist
     col[r] = best; used.add(best)
 COL = {r: pal[k] for r, k in col.items()}
+if COLOR_SUBJECTS:   # sequential single-hue scale, one step per subject count
+    vmin, vmax = int(nsub.reindex(F.REGIONS).min()), int(nsub.reindex(F.REGIONS).max())
+    SCMAP = matplotlib.colors.ListedColormap(plt.get_cmap('Blues')(np.linspace(0.2, 1.0, vmax - vmin + 1)))
+    SNORM = matplotlib.colors.BoundaryNorm(np.arange(vmin - 0.5, vmax + 1.5), SCMAP.N)
+    COL = {r: SCMAP(SNORM(nsub.get(r, vmin)))[:3] for r in F.REGIONS}
 
 # ---------- figure ----------
 fig = plt.figure(figsize=(15, 9.6), dpi=160)
@@ -103,7 +110,8 @@ for r, xy in F.NODE.items():
 ax.set_aspect('equal'); ax.axis('off')
 ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
 fig.text(0.02, 0.965, f'Sampled regions of interest ({len(F.REGIONS)} ROIs, {d.subjID.nunique()} subjects)'
-         + (' \u2014 labels: ROI and number of subjects' if LABEL_SUBJECTS else ''),
+         + (' \u2014 colour: number of subjects' if COLOR_SUBJECTS else
+            ' \u2014 labels: ROI and number of subjects' if LABEL_SUBJECTS else ''),
          fontsize=15)
 fig.text(0.02, 0.006, 'Left-hemisphere flatmap (HCP S1200 fs_LR 32k); Glasser MMP1.0 parcels grouped into ROIs; data pooled '
          'across hemispheres. Light grey: parcels not sampled. Labels at each ROI’s most interior point.\n'
@@ -112,6 +120,12 @@ fig.text(0.02, 0.006, 'Left-hemisphere flatmap (HCP S1200 fs_LR 32k); Glasser MM
          fontsize=8, color='0.35')
 
 # legend: swatch, ROI, Glasser parcels, subjects / connections
+if COLOR_SUBJECTS:
+    cax = fig.add_axes([0.40, 0.905, 0.26, 0.016])
+    cb = fig.colorbar(plt.cm.ScalarMappable(norm=SNORM, cmap=SCMAP), cax=cax, orientation='horizontal',
+                      ticks=range(vmin, vmax + 1))
+    cb.set_label('number of subjects', fontsize=9); cb.ax.tick_params(labelsize=8)
+    cb.ax.xaxis.set_label_position('top')
 lax = fig.add_axes([0.70, 0.05, 0.29, 0.88]); lax.axis('off')
 rows = sorted(F.REGIONS, key=lambda r: dn(r).lower())
 lax.text(0.0, 1.0, 'ROI', fontsize=8, fontweight='bold', va='top')

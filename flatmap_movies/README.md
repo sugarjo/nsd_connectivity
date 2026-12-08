@@ -82,6 +82,7 @@ still of the middle frame sits next to each movie.
 |---|---|
 | `movies/sampled_areas_nsd_connectivity.png` | Flatmap of the 34 sampled ROIs in the new dataset (one colour per ROI, unsampled parcels grey), with parcels, subjects and connections per ROI (`.csv` alongside). For display only, unsampled bridge parcels are coloured with their ROI so it forms one continuous area: V3 (EVC), 55b (PreM), VMV2 and VMV3 (IT), V4t (MT+); marked with * and not used in any analysis |
 | `movies/sampled_areas_nsd_connectivity_subjects.svg` | Same map as SVG, each ROI labelled with its number of subjects (stand-in until per-area electrode counts are available); S1_S2 shown as S1. Surface rasterised, text editable |
+| `movies/sampled_areas_nsd_connectivity_subjects_colour.svg` | Same map (SVG), ROIs coloured by number of subjects (sequential blue scale, 3–14); labels show ROI names only |
 
 `scripts/glasser_to_region_nsd_connectivity.csv` maps Glasser parcels to the new ROIs (inferred from `ROIs`/`G1`/`G2`;
 `R1`/`R2` are again swapped in ~20% of rows). `flatmap.py` uses it when `FLATMAP_G2R` points to it:
