@@ -6,7 +6,7 @@ Rows are shared across panels, ordered by the contrast panel: regions whose peak
 is positive (more output / less input for New) first, then negative, each by peak time; regions with
 no contrast data last, ordered by their peak in the New / seen-before panels.
 
-usage: python region_timeline_3panel.py <tables_dir> <out.png> [new_vs_seen|recent_vs_old] [raw|spline|spline_indep] [contrast_only] [order_from=raw|spline|spline_indep] [title=...]
+usage: python region_timeline_3panel.py <tables_dir> <out.png> [new_vs_seen|recent_vs_old] [raw|spline|spline_indep] [contrast_only] [order_from=raw|spline|spline_indep] [title=...] [labels=A,B]
   contrast_only: leave out regions without a significant contrast
 """
 import sys
@@ -34,6 +34,10 @@ tags = ([('recent', 'Recent'), ('old', 'Old'), ('recent_minus_old', 'Recent − 
         [('new', 'New'), ('familiar', 'Seen before  (Old + Recent)/2'), ('new_minus_familiar', 'New − seen before')])
 A, B, C = [t for t, _ in tags]
 WHO = 'Recent' if RO else 'New'
+LABELS = next((x.split('=', 1)[1].split(',') for x in sys.argv[3:] if x.startswith('labels=')), None)
+if LABELS:   # custom condition names, e.g. labels=Within day,Between days
+    tags = [(tags[0][0], LABELS[0]), (tags[1][0], LABELS[1]), (tags[2][0], f'{LABELS[0]} \u2212 {LABELS[1]}')]
+    WHO = LABELS[0]
 times = np.sort(pd.read_csv(T / 'familiar_spline.csv', usecols=['Time']).Time.unique())
 def load(pfx):
     out_ = {}
