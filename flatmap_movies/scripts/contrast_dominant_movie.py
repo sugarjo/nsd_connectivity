@@ -10,7 +10,7 @@ Region colour: |contrast| region spline z (independence), sequential purple.
 
 Spline z: New = predicted_gc / SE (SE from pointwise CI half-width / 1.96); seen before = familiar_spline.csv est/se.
 
-usage: FLATMAP_G2R=<mapping.csv> python contrast_dominant_movie.py <data_dir> <tables_dir> <out.mp4> [new_vs_seen|recent_vs_old] [band label]
+usage: FLATMAP_G2R=<mapping.csv> python contrast_dominant_movie.py <data_dir> <tables_dir> <out.mp4> [new_vs_seen|recent_vs_old] [band label] [labels=A,B]
 """
 import sys, subprocess, tempfile, shutil
 from pathlib import Path
@@ -31,6 +31,10 @@ RO = len(sys.argv) > 4 and sys.argv[4] == 'recent_vs_old'
 BAND = sys.argv[5] if len(sys.argv) > 5 else ''   # optional band label for the title
 A_LAB, B_LAB = ('Recent', 'Old') if RO else ('New', 'Seen before')
 TITLE = 'Recent \u2212 Old' if RO else 'New \u2212 seen before'
+LABELS = next((x.split('=', 1)[1].split(',') for x in sys.argv[6:] if x.startswith('labels=')), None)
+if LABELS:   # custom condition names, e.g. labels=Within day,Between days
+    A_LAB, B_LAB = LABELS
+    TITLE = f'{A_LAB} \u2212 {B_LAB}'
 PFX, CTAG = ('recent_vs_old_spline_indep', 'recent_minus_old') if RO else ('three_panel_spline_indep', 'new_minus_familiar')
 Z, TMAX, NMAX = 1.959964, 6.0, 6.0
 F.place_subcortical((185, -150), (135, -150))
