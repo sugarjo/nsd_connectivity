@@ -131,6 +131,8 @@ over N is used (median ≈ 2.7–2.8 → 3.0–3.15). The other rules are unchan
 
 **Bonferroni ×3 5-panel figures:** `gc_new_minus_seen_before_frames_<band>_bonf3.svg` and `gc_within_minus_between_days_frames_<band>_bonf3.svg` (in each band's `movies/`): the corrected contrasts at 125, 281, 438, 594, 750 ms (156 ms apart), the evenly spaced set covering the most corrected connections across all six figures (162 of 200).
 
+**Single-connection splines:** `movies/spline_AMYG-EVC_within_vs_between_days.svg`/`.png` (`scripts/plot_connection_splines.py`): AMYG→EVC Within day and Between days splines (pointwise CI shaded, simultaneous band dashed) and their contrast with uncorrected and p × 3 bands, for Delta, Theta and Alpha.
+
 **Frequency bands:** everything directly in `nsd_connectivity/` is the **Delta (2–4 Hz)** band (`nsd_connectivity.7z`).
 `nsd_connectivity/Alpha/` holds the pooled spline movie for Alpha (`Alpha.7z`). Alpha's raw data are on two offset
 40-point grids (~25 ms); for the raw sign rule each subject × Glasser-pair series is linearly interpolated onto the
