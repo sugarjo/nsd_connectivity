@@ -30,9 +30,13 @@ V = {a: w[('se', a)] ** 2 for a in st}
 cov = {(a, b): (V[a] + V[b] - cs[f'{a} - {b}'] ** 2) / 2
        for a, b in [('New', 'Old'), ('New', 'Recent'), ('Old', 'Recent')]}
 var = (sum(V.values()) + 2 * sum(cov.values())) / 9
+missing = sorted(set(var[var.isna()].index.get_level_values('ROIs')))
+if missing:   # connections without contrasts (e.g. not fitted): pooled SE cannot be formed -> left out
+    print(f'connections without contrast SEs, left out ({len(missing)}):', missing)
+    var = var.dropna()
 assert (var >= 0).all(), 'negative pooled variance'
 
-P = pd.DataFrame({'pooled_gc': sum(w[('predicted_gc', a)] for a in st) / 3, 'se': np.sqrt(var)}).reset_index()
+P = pd.DataFrame({'pooled_gc': (sum(w[('predicted_gc', a)] for a in st) / 3).reindex(var.index), 'se': np.sqrt(var)}).reset_index()
 P['lower_ci'] = P.pooled_gc - Z * P.se
 P['upper_ci'] = P.pooled_gc + Z * P.se
 P['crit_max'] = P.ROIs.map(crit.max(axis=1))

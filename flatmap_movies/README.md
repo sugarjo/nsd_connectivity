@@ -105,6 +105,13 @@ directions and sender/receiver roles in all figures made from the old data are r
 
 `movies/region_timeline_recent_vs_old_spline_indep.svg`/`.png` (and movie `gc_recent_vs_old_3panel_spline_indep.mp4`): Recent | Old | Recent − Old on the new data, spline z with independent SEs, same rules, no correction across connections; rows ordered by the contrast panel.
 
+**Frequency bands:** everything directly in `nsd_connectivity/` is the **Delta (2–4 Hz)** band (`nsd_connectivity.7z`).
+`nsd_connectivity/Alpha/` holds the pooled spline movie for Alpha (`Alpha.7z`). Alpha's raw data are on two offset
+40-point grids (~25 ms); for the raw sign rule each subject × Glasser-pair series is linearly interpolated onto the
+33-point spline grid (edge values held at 0 and 1 s). Theta (`Theta.7z`) is not yet done: its contrast file does not
+match its spline file (different connection set, two reversed labels, estimates ≠ spline differences; r = 0.93), so
+the pooled SE cannot be derived from it.
+
 **Correction across connections (`*_fdr` outputs, `tables_fdr/`):** the simultaneous band only corrects across time
 within a connection. For each connection, an effective number of independent time points is recovered from its
 simultaneous critical value c (1 − (1 − p(c))^N_eff = 0.05); its global p-value is 1 − (1 − p_min)^N_eff, with p_min
