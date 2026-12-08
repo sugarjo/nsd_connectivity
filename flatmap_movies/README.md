@@ -99,6 +99,8 @@ directions and sender/receiver roles in all figures made from the old data are r
 
 `movies/gc_new_minus_seen_before_dominant_frames.svg` (`scripts/contrast_dominant_frames_svg.py`): 8 frames of that movie (94, 188, 250, 375, 469, 625, 750, 906 ms), the minimum set in which all 76 contrast connections appear at least once.
 
+`movies/region_timeline_recent_vs_old_spline_indep.svg`/`.png` (and movie `gc_recent_vs_old_3panel_spline_indep.mp4`): Recent | Old | Recent − Old on the new data, spline z with independent SEs, same rules, no correction across connections; rows ordered by the contrast panel.
+
 **Correction across connections (`*_fdr` outputs, `tables_fdr/`):** the simultaneous band only corrects across time
 within a connection. For each connection, an effective number of independent time points is recovered from its
 simultaneous critical value c (1 − (1 − p(c))^N_eff = 0.05); its global p-value is 1 − (1 − p_min)^N_eff, with p_min
