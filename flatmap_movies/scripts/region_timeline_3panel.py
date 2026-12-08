@@ -23,6 +23,10 @@ SPLINE_VALUES = len(sys.argv) > 4 and sys.argv[4] in ('spline', 'spline_indep')
 INDEP = len(sys.argv) > 4 and sys.argv[4] == 'spline_indep'
 if SPLINE_VALUES:
     PFX += '_spline_indep' if INDEP else '_spline'
+if 'bonf3' in sys.argv[3:]:
+    PFX += '_bonf3'
+if 'fdranova' in sys.argv[3:]:
+    PFX += '_fdranova'
 NMAX = 6.0 if SPLINE_VALUES else 5.0   # spline z runs on a narrower range than raw t
 plt.rcParams['svg.fonttype'] = 'none'   # editable text in SVG output
 LABEL = {'S1_S2': 'S1',   # nsd_connectivity dataset (display rename)
