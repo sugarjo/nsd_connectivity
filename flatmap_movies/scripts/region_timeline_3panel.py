@@ -6,7 +6,7 @@ Rows are shared across panels, ordered by the contrast panel: regions whose peak
 is positive (more output / less input for New) first, then negative, each by peak time; regions with
 no contrast data last, ordered by their peak in the New / seen-before panels.
 
-usage: python region_timeline_3panel.py <tables_dir> <out.png> [new_vs_seen|recent_vs_old] [raw|spline|spline_indep] [contrast_only] [order_from=raw|spline|spline_indep]
+usage: python region_timeline_3panel.py <tables_dir> <out.png> [new_vs_seen|recent_vs_old] [raw|spline|spline_indep] [contrast_only] [order_from=raw|spline|spline_indep] [title=...]
   contrast_only: leave out regions without a significant contrast
 """
 import sys
@@ -46,6 +46,7 @@ def load(pfx):
 Ms = load(PFX)
 # order_from=<raw|spline|spline_indep>: take row order (and add rows) from another value variant, so plots of
 # different variants share identical rows
+TITLE = next((a.split('=', 1)[1] for a in sys.argv[3:] if a.startswith('title=')), None)
 ORDER_FROM = next((a.split('=', 1)[1] for a in sys.argv[3:] if a.startswith('order_from=')), None)
 base = 'recent_vs_old' if RO else 'three_panel'
 Mo_ = (load(base if ORDER_FROM == 'raw' else f'{base}_{ORDER_FROM}') if ORDER_FROM else Ms)
@@ -104,7 +105,7 @@ for lab, a, b in zip(grp_lab, starts, ends):
     if b > a:
         axs[2].text(1.02, 1 - (a + b) / 2 / len(order), lab, transform=axs[2].transAxes, va='center', fontsize=8,
                     color='0.25', fontweight='bold')
-fig.text(0.02, 1 - 0.3 / H, 'Net sender / receiver over time: ' + ('recent vs old images' if RO else 'new vs seen-before images'),
+fig.text(0.02, 1 - 0.3 / H, TITLE or ('Net sender / receiver over time: ' + ('recent vs old images' if RO else 'new vs seen-before images')),
          fontsize=13, va='center')
 cax = fig.add_axes([0.62, 1 - 0.5 / H, 0.18, 0.09 / H])
 cb = fig.colorbar(pcm, cax=cax, orientation='horizontal')
