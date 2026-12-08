@@ -5,7 +5,7 @@ three_panel_spline_indep_new_minus_familiar_region_netflow_stats.csv. Same encod
 arrow direction & colour from the condition with the larger |spline z| (teal = New, orange = seen before),
 dotted = opposite directions in the two conditions, width = |difference|; regions = |difference| (purple).
 
-usage: FLATMAP_G2R=<mapping.csv> python contrast_dominant_frames_svg.py <tables_dir> <out.svg> <t1,t2,...> (s)
+usage: FLATMAP_G2R=<mapping.csv> python contrast_dominant_frames_svg.py <tables_dir> <out.svg> <t1,t2,...> (s) [new_vs_seen|recent_vs_old]
 """
 import sys
 from pathlib import Path
@@ -23,14 +23,18 @@ from make_movie_helpers import ABBR, split_pair
 
 T, out = Path(sys.argv[1]), Path(sys.argv[2])
 FRAMES = [float(x) for x in sys.argv[3].split(',')]
+RO = len(sys.argv) > 4 and sys.argv[4] == 'recent_vs_old'
+A_LAB, B_LAB = ('Recent', 'Old') if RO else ('New', 'Seen before')
+TITLE = 'Recent \u2212 Old' if RO else 'New \u2212 seen before'
 plt.rcParams['svg.fonttype'] = 'none'
 F.place_subcortical((185, -150), (135, -150))
 SUB_BOX = (110, -168, 100, 36)
 TMAX = NMAX = 6.0
 COL = {'new': '#01665e', 'seen': '#b35806'}
 
-con = pd.read_csv(T / 'contrast_dominant_new_minus_seen_cells.csv')
-reg = pd.read_csv(T / 'three_panel_spline_indep_new_minus_familiar_region_netflow_stats.csv')
+con = pd.read_csv(T / ('contrast_dominant_recent_minus_old_cells.csv' if RO else 'contrast_dominant_new_minus_seen_cells.csv'))
+reg = pd.read_csv(T / ('recent_vs_old_spline_indep_recent_minus_old_region_netflow_stats.csv' if RO else
+                       'three_panel_spline_indep_new_minus_familiar_region_netflow_stats.csv'))
 pairs = {p: split_pair(p) for p in con.ROIs.unique()}
 times = np.sort(pd.read_csv(T / 'familiar_spline.csv', usecols=['Time']).Time.unique())
 acmap = matplotlib.colors.LinearSegmentedColormap.from_list('absP', plt.get_cmap('Purples')(np.linspace(0.18, 1, 256)))
@@ -84,9 +88,9 @@ for i, t0 in enumerate(FRAMES):
     ax.text(1.0, 1.0, f'{len(dd)} connections', transform=ax.transAxes, ha='right', va='bottom', fontsize=8,
             color='0.3')
 
-fig.text(0.5, 1 - TOP / 2 / FH, 'Net Granger causality: New − seen before', ha='center', va='center', fontsize=16)
-fig.legend(handles=[Line2D([0], [0], color=COL['new'], lw=2.5, label='New has the larger flow'),
-                    Line2D([0], [0], color=COL['seen'], lw=2.5, label='Seen before has the larger flow'),
+fig.text(0.5, 1 - TOP / 2 / FH, 'Net Granger causality: ' + TITLE, ha='center', va='center', fontsize=16)
+fig.legend(handles=[Line2D([0], [0], color=COL['new'], lw=2.5, label=f'{A_LAB} has the larger flow'),
+                    Line2D([0], [0], color=COL['seen'], lw=2.5, label=f'{B_LAB} has the larger flow'),
                     Line2D([0], [0], color='0.3', lw=2, ls=(0, (2, 1.5)), label='direction differs between conditions')],
            loc='center', bbox_to_anchor=(0.3, BOT / 2 / FH), ncol=3, fontsize=10, frameon=False,
            title='Arrow direction from', title_fontsize=10)

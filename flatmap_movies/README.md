@@ -99,6 +99,8 @@ directions and sender/receiver roles in all figures made from the old data are r
 
 `movies/gc_recent_minus_old_dominant.mp4`: the same for Recent − Old (teal = Recent, orange = Old; 4th argument `recent_vs_old`).
 
+`movies/gc_recent_minus_old_dominant_frames.svg`: 8 frames of the Recent − Old movie (31, 156, 250, 375, 500, 656, 750, 906 ms), the minimum set showing all 62 contrast connections (5th argument `recent_vs_old`).
+
 `movies/gc_new_minus_seen_before_dominant_frames.svg` (`scripts/contrast_dominant_frames_svg.py`): 8 frames of that movie (94, 188, 250, 375, 469, 625, 750, 906 ms), the minimum set in which all 76 contrast connections appear at least once.
 
 `movies/region_timeline_recent_vs_old_spline_indep.svg`/`.png` (and movie `gc_recent_vs_old_3panel_spline_indep.mp4`): Recent | Old | Recent − Old on the new data, spline z with independent SEs, same rules, no correction across connections; rows ordered by the contrast panel.
