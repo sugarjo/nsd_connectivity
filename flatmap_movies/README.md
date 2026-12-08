@@ -91,6 +91,8 @@ directions and sender/receiver roles in all figures made from the old data are r
 
 `movies/gc_pooled_spline_frames.svg`: five frames of that movie (125, 219, 312, 406, 500 ms), the smallest evenly spaced set of time points in which every one of its 44 connections appears at least once; made with `scripts/pooled_frames_svg.py`.
 
+`movies/region_timeline_pooled_peak_spline_indep.svg`/`.png`: region × time plot for that movie (uncorrected; same inclusion rules), rows ordered by role at peak, then peak time.
+
 **Correction across connections (`*_fdr` outputs, `tables_fdr/`):** the simultaneous band only corrects across time
 within a connection. For each connection, an effective number of independent time points is recovered from its
 simultaneous critical value c (1 − (1 − p(c))^N_eff = 0.05); its global p-value is 1 − (1 − p_min)^N_eff, with p_min

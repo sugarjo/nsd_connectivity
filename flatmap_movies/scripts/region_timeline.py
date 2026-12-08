@@ -23,7 +23,9 @@ VALUES = sys.argv[4] if len(sys.argv) > 4 else 'raw'     # raw | spline | spline
 SPL = VALUES in ('spline', 'spline_indep')
 net = pd.read_csv(tables / ('pooled_region_netflow_stats.csv' if not SPL else f'pooled_{VALUES}_region_netflow_stats.csv'))
 NMAX = 6.0 if SPL else 5.0   # spline z runs on a narrower range than raw t
+plt.rcParams['svg.fonttype'] = 'none'   # editable text in SVG output
 LABEL = {  # data labels, with the Glasser-based meaning added where the label is misleading
+    'S1_S2': 'S1',   # nsd_connectivity dataset (display rename)
     'Angular gyrus': 'Angular gyrus label (PF/PFm: posterior SMG)',
     'Posterior Parietal Group': 'Posterior Parietal Group (PG: angular gyrus)',
     'Para_Hippocampal Gyrus': 'Parahippocampal gyrus',
@@ -53,11 +55,12 @@ edges = np.r_[ms - dt / 2, ms[-1] + dt / 2]
 
 H = 0.3 * len(M) + 1.6                               # figure height in inches
 fig = plt.figure(figsize=(10, H), dpi=200)
-ax = fig.add_axes([0.3, 0.75 / H, 0.58, 1 - 1.55 / H])
+LEFT = 0.3 if max(len(LABEL.get(r, r)) for r in M.index) > 12 else 0.1   # short ROI names need less margin
+ax = fig.add_axes([LEFT, 0.75 / H, 0.88 - LEFT, 1 - 1.55 / H])
 ax.set_facecolor('#e9e9e9')                          # no selected connections
 cmap = plt.get_cmap('RdBu_r')
 vals = np.ma.masked_invalid(M.clip(-NMAX, NMAX).values)
-pcm = ax.pcolormesh(edges, np.arange(len(M) + 1), vals, cmap=cmap, norm=TwoSlopeNorm(0, -NMAX, NMAX),
+pcm = ax.pcolormesh(edges, np.arange(len(M) + 1), vals, cmap=cmap, norm=TwoSlopeNorm(0, -NMAX, NMAX), rasterized=False,
                     edgecolors='white', linewidth=0.6)
 ax.set_ylim(len(M), 0)
 ax.set_yticks(np.arange(len(M)) + 0.5)
@@ -75,9 +78,14 @@ for s in ['top', 'right']:
 fig.text(0.02, 1 - 0.3 / H, 'Net sender / receiver over time, all memory stages combined' + (' (spline values)' if SPL else ''),
          fontsize=11, va='center')
 
-cax = fig.add_axes([0.66, 1 - 0.72 / H, 0.22, 0.09 / H])
+cax = fig.add_axes([0.6, 1 - 0.72 / H, 0.22, 0.09 / H])
 cb = fig.colorbar(pcm, cax=cax, orientation='horizontal')
-cb.set_label({'spline_indep': 'spline z, independence', 'spline': 'mean spline z'}.get(VALUES, 'net flow t') + '  (← receiver | sender →)', fontsize=7.5)
+if SPL:
+    cb.set_label('Region spline z', fontsize=8.5)
+    cax.text(-0.03, 0.5, 'Inputs', transform=cax.transAxes, ha='right', va='center', fontsize=8)
+    cax.text(1.03, 0.5, 'Outputs', transform=cax.transAxes, ha='left', va='center', fontsize=8)
+else:
+    cb.set_label('net flow t  (← receiver | sender →)', fontsize=7.5)
 cb.ax.tick_params(labelsize=7, pad=1); cb.ax.xaxis.set_ticks_position('top'); cb.ax.xaxis.set_label_position('top')
 fig.text(0.01, 0.12 / H, ({'spline_indep': 'Colour: spline z of the region’s mean signed pooled-spline estimate over its selected '
                             'connections, SE assuming independent connections ',
