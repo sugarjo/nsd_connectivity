@@ -84,10 +84,10 @@ still of the middle frame sits next to each movie.
 | `movies/sampled_areas_nsd_connectivity_subjects.svg` | Same map as SVG, each ROI labelled with its number of subjects (stand-in until per-area electrode counts are available); S1_S2 shown as S1. Surface rasterised, text editable |
 | `movies/sampled_areas_nsd_connectivity_subjects_colour.svg` | Same map (SVG), ROIs coloured by number of subjects (sequential blue scale, 3–14); labels show ROI names only |
 
-**`nsd_connectivity/` (provisional):** `movies/gc_pooled_spline_netflow_spline_indep.mp4` and its tables are the
-pooled spline movie (spline z, independence region z) on the new data. **Arrow direction is unconfirmed:** for the same
-`A-B` label, the new `gc_values` are ≈ −1 × the old ones (r = −0.95), so either the sign convention changed or the old
-files had it reversed. The movie currently draws positive as A→B.
+**`nsd_connectivity/`:** `movies/gc_pooled_spline_netflow_spline_indep.mp4` and its tables are the pooled spline
+movie (spline z, independence region z) on the new data. Sign convention (confirmed): positive `gc_values` for `A-B`
+means A→B. For the same `A-B` labels the old `ROIs_all_splines.7z` data have the opposite sign (r = −0.95), so arrow
+directions and sender/receiver roles in all figures made from the old data are reversed relative to the new data.
 
 `scripts/glasser_to_region_nsd_connectivity.csv` maps Glasser parcels to the new ROIs (inferred from `ROIs`/`G1`/`G2`;
 `R1`/`R2` are again swapped in ~20% of rows). `flatmap.py` uses it when `FLATMAP_G2R` points to it:
