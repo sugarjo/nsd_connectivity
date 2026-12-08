@@ -8,7 +8,7 @@ initial receivers; within each group by onset time (first time point with a sele
 Row order ('peak'): role = sign of t at the region's peak (largest |t|); senders first, then
 receivers; within each group by peak time.
 
-usage: python region_timeline.py <tables_dir> <out.png> [onset|peak] [raw|spline|spline_indep]
+usage: python region_timeline.py <tables_dir> <out.png> [onset|peak] [raw|spline|spline_indep] [title]
 """
 import sys
 from pathlib import Path
@@ -20,6 +20,7 @@ from matplotlib.colors import TwoSlopeNorm, ListedColormap
 tables, out = Path(sys.argv[1]), Path(sys.argv[2])
 ORDER = sys.argv[3] if len(sys.argv) > 3 else 'onset'   # onset | peak
 VALUES = sys.argv[4] if len(sys.argv) > 4 else 'raw'     # raw | spline | spline_indep
+TITLE = sys.argv[5] if len(sys.argv) > 5 else None
 SPL = VALUES in ('spline', 'spline_indep')
 net = pd.read_csv(tables / ('pooled_region_netflow_stats.csv' if not SPL else f'pooled_{VALUES}_region_netflow_stats.csv'))
 NMAX = 6.0 if SPL else 5.0   # spline z runs on a narrower range than raw t
@@ -75,7 +76,7 @@ ax.tick_params(axis='x', labelsize=8)
 ax.set_xlabel('Time after image onset (ms)', fontsize=9)
 for s in ['top', 'right']:
     ax.spines[s].set_visible(False)
-fig.text(0.02, 1 - 0.3 / H, 'Net sender / receiver over time, all memory stages combined' + (' (spline values)' if SPL else ''),
+fig.text(0.02, 1 - 0.3 / H, TITLE or ('Net sender / receiver over time, all memory stages combined' + (' (spline values)' if SPL else '')),
          fontsize=11, va='center')
 
 cax = fig.add_axes([0.6, 1 - 0.72 / H, 0.22, 0.09 / H])

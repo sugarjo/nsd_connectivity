@@ -109,6 +109,8 @@ directions and sender/receiver roles in all figures made from the old data are r
 
 **Band figures:** `movies/gc_pooled_frames_delta.svg`, `Theta/movies/gc_pooled_frames_theta.svg`, `Alpha/movies/gc_pooled_frames_alpha.svg` show the same 5 evenly spaced time points (94, 219, 344, 469, 594 ms; 125 ms apart) for each band, with continuous areas. Among evenly spaced sets, this one shows a high share of each band's connections across the widest time range: Delta 93%, Theta 92%, Alpha 97%.
 
+**Band region plots:** `movies/region_timeline_pooled_peak_delta.svg`, `Theta/movies/region_timeline_pooled_peak_theta.svg`, `Alpha/movies/region_timeline_pooled_peak_alpha.svg` (+ `.png`, `.csv`): peak-ordered region × time plots of the pooled spline result (spline z, independence), showing only regions with at least one significant connection (Delta 29, Theta 29, Alpha 23 of 34).
+
 **Frequency bands:** everything directly in `nsd_connectivity/` is the **Delta (2–4 Hz)** band (`nsd_connectivity.7z`).
 `nsd_connectivity/Alpha/` holds the pooled spline movie for Alpha (`Alpha.7z`). Alpha's raw data are on two offset
 40-point grids (~25 ms); for the raw sign rule each subject × Glasser-pair series is linearly interpolated onto the
