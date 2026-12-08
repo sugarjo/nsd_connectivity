@@ -97,6 +97,8 @@ directions and sender/receiver roles in all figures made from the old data are r
 
 `movies/gc_new_minus_seen_before_dominant.mp4` (`scripts/contrast_dominant_movie.py`): the New − seen before contrast arrows only; direction and colour from the condition with the larger |spline z| (teal = New, orange = seen before), dotted where New and seen before flow in opposite directions, width = |difference|; regions coloured by |difference| (purple). Per-arrow details: `tables/contrast_dominant_new_minus_seen_cells.csv`.
 
+`movies/gc_new_minus_seen_before_dominant_frames.svg` (`scripts/contrast_dominant_frames_svg.py`): 8 frames of that movie (94, 188, 250, 375, 469, 625, 750, 906 ms), the minimum set in which all 76 contrast connections appear at least once.
+
 **Correction across connections (`*_fdr` outputs, `tables_fdr/`):** the simultaneous band only corrects across time
 within a connection. For each connection, an effective number of independent time points is recovered from its
 simultaneous critical value c (1 − (1 − p(c))^N_eff = 0.05); its global p-value is 1 − (1 − p_min)^N_eff, with p_min
