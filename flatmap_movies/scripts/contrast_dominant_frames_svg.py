@@ -24,6 +24,7 @@ from make_movie_helpers import ABBR, split_pair
 T, out = Path(sys.argv[1]), Path(sys.argv[2])
 FRAMES = [float(x) for x in sys.argv[3].split(',')]
 RO = len(sys.argv) > 4 and sys.argv[4] == 'recent_vs_old'
+BAND = sys.argv[5] if len(sys.argv) > 5 else ''
 A_LAB, B_LAB = ('Recent', 'Old') if RO else ('New', 'Seen before')
 TITLE = 'Recent \u2212 Old' if RO else 'New \u2212 seen before'
 plt.rcParams['svg.fonttype'] = 'none'
@@ -45,7 +46,7 @@ e = np.vstack([F.FACES_CTX[:, [0, 1]], F.FACES_CTX[:, [1, 2]], F.FACES_CTX[:, [2
 b = e[F.vlab[e[:, 0]] != F.vlab[e[:, 1]]]
 rb = F.vreg[b[:, 0]] != F.vreg[b[:, 1]]
 
-ncol = 4
+ncol = len(FRAMES) if len(FRAMES) <= 5 else 4
 nrow = int(np.ceil(len(FRAMES) / ncol))
 PW, PH, TOP, BOT = 4.6, 3.9, 0.6, 0.9       # inches: panel width/height, title strip, legend strip
 FW, FH = PW * ncol, PH * nrow + TOP + BOT
@@ -88,7 +89,7 @@ for i, t0 in enumerate(FRAMES):
     ax.text(1.0, 1.0, f'{len(dd)} connections', transform=ax.transAxes, ha='right', va='bottom', fontsize=8,
             color='0.3')
 
-fig.text(0.5, 1 - TOP / 2 / FH, 'Net Granger causality: ' + TITLE, ha='center', va='center', fontsize=16)
+fig.text(0.5, 1 - TOP / 2 / FH, 'Net Granger causality: ' + TITLE + (f' \u2014 {BAND}' if BAND else ''), ha='center', va='center', fontsize=16)
 fig.legend(handles=[Line2D([0], [0], color=COL['new'], lw=2.5, label=f'{A_LAB} has the larger flow'),
                     Line2D([0], [0], color=COL['seen'], lw=2.5, label=f'{B_LAB} has the larger flow'),
                     Line2D([0], [0], color='0.3', lw=2, ls=(0, (2, 1.5)), label='direction differs between conditions')],
