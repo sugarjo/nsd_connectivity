@@ -97,6 +97,8 @@ directions and sender/receiver roles in all figures made from the old data are r
 
 `movies/gc_new_minus_seen_before_dominant.mp4` (`scripts/contrast_dominant_movie.py`): the New − seen before contrast arrows only; direction and colour from the condition with the larger |spline z| (teal = New, orange = seen before), dotted where New and seen before flow in opposite directions, width = |difference|; regions coloured by |difference| (purple). Per-arrow details: `tables/contrast_dominant_new_minus_seen_cells.csv`.
 
+`movies/gc_recent_minus_old_dominant.mp4`: the same for Recent − Old (teal = Recent, orange = Old; 4th argument `recent_vs_old`).
+
 `movies/gc_new_minus_seen_before_dominant_frames.svg` (`scripts/contrast_dominant_frames_svg.py`): 8 frames of that movie (94, 188, 250, 375, 469, 625, 750, 906 ms), the minimum set in which all 76 contrast connections appear at least once.
 
 `movies/region_timeline_recent_vs_old_spline_indep.svg`/`.png` (and movie `gc_recent_vs_old_3panel_spline_indep.mp4`): Recent | Old | Recent − Old on the new data, spline z with independent SEs, same rules, no correction across connections; rows ordered by the contrast panel.

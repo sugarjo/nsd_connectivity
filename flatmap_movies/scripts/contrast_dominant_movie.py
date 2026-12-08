@@ -10,7 +10,7 @@ Region colour: |contrast| region spline z (independence), sequential purple.
 
 Spline z: New = predicted_gc / SE (SE from pointwise CI half-width / 1.96); seen before = familiar_spline.csv est/se.
 
-usage: FLATMAP_G2R=<mapping.csv> python contrast_dominant_movie.py <data_dir> <tables_dir> <out.mp4>
+usage: FLATMAP_G2R=<mapping.csv> python contrast_dominant_movie.py <data_dir> <tables_dir> <out.mp4> [new_vs_seen|recent_vs_old]
 """
 import sys, subprocess, tempfile, shutil
 from pathlib import Path
@@ -27,25 +27,36 @@ import flatmap as F
 from make_movie_helpers import ABBR, split_pair
 
 data_dir, T, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+RO = len(sys.argv) > 4 and sys.argv[4] == 'recent_vs_old'
+A_LAB, B_LAB = ('Recent', 'Old') if RO else ('New', 'Seen before')
+TITLE = 'Recent \u2212 Old' if RO else 'New \u2212 seen before'
+PFX, CTAG = ('recent_vs_old_spline_indep', 'recent_minus_old') if RO else ('three_panel_spline_indep', 'new_minus_familiar')
 Z, TMAX, NMAX = 1.959964, 6.0, 6.0
 F.place_subcortical((185, -150), (135, -150))
 SUB_BOX = (110, -168, 100, 36)
 COL = {'new': '#01665e', 'seen': '#b35806'}
 
-con = pd.read_csv(T / 'three_panel_spline_indep_new_minus_familiar_selected_cells.csv')   # t = contrast spline z
-reg = pd.read_csv(T / 'three_panel_spline_indep_new_minus_familiar_region_netflow_stats.csv')
+con = pd.read_csv(T / f'{PFX}_{CTAG}_selected_cells.csv')   # t = contrast spline z
+reg = pd.read_csv(T / f'{PFX}_{CTAG}_region_netflow_stats.csv')
 sp = pd.read_csv(data_dir / 'ROIs_all_splines.csv', index_col=0)
-sp = sp[sp.Memory_Stage == 'New']
-zn = (sp.predicted_gc / ((sp.upper_ci - sp.lower_ci) / (2 * Z))).set_axis(pd.MultiIndex.from_frame(sp[['ROIs', 'Time']]))
-fs = pd.read_csv(T / 'familiar_spline.csv')
-zf = (fs.est / fs.se).set_axis(pd.MultiIndex.from_frame(fs[['ROIs', 'Time']]))
+def stage_z(stage):
+    x = sp[sp.Memory_Stage == stage]
+    return (x.predicted_gc / ((x.upper_ci - x.lower_ci) / (2 * Z))).set_axis(pd.MultiIndex.from_frame(x[['ROIs', 'Time']]))
+
+
+if RO:
+    zn, zf = stage_z('Recent'), stage_z('Old')
+else:
+    zn = stage_z('New')
+    fs = pd.read_csv(T / 'familiar_spline.csv')
+    zf = (fs.est / fs.se).set_axis(pd.MultiIndex.from_frame(fs[['ROIs', 'Time']]))
 con['z_new'] = [zn.get((r, t), np.nan) for r, t in zip(con.ROIs, con.Time)]
 con['z_seen'] = [zf.get((r, t), np.nan) for r, t in zip(con.ROIs, con.Time)]
 con['dom'] = np.where(con.z_new.abs() >= con.z_seen.abs(), 'new', 'seen')
 con['dom_z'] = np.where(con.dom == 'new', con.z_new, con.z_seen)
 con['flip'] = np.sign(con.z_new) != np.sign(con.z_seen)
-con.to_csv(T / 'contrast_dominant_new_minus_seen_cells.csv', index=False)
-print(f"arrows {len(con)}: New dominant {int((con.dom == 'new').sum())}, seen-before dominant "
+con.to_csv(T / ('contrast_dominant_recent_minus_old_cells.csv' if RO else 'contrast_dominant_new_minus_seen_cells.csv'), index=False)
+print(f"arrows {len(con)}: {A_LAB} dominant {int((con.dom == 'new').sum())}, {B_LAB} dominant "
       f"{int((con.dom == 'seen').sum())}, direction flipped between conditions {int(con.flip.sum())}")
 
 pairs = {p: split_pair(p) for p in con.ROIs.unique()}
@@ -74,17 +85,17 @@ for r, xy in F.NODE.items():
             path_effects=[pe.withStroke(linewidth=2.5, foreground='w')])
 ax.set_aspect('equal'); ax.axis('off')
 ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
-fig.text(0.5, 0.965, 'Net Granger causality: New − seen before', ha='center', fontsize=17)
-ax.legend(handles=[Line2D([0], [0], color=COL['new'], lw=2.5, label='New has the larger flow'),
-                   Line2D([0], [0], color=COL['seen'], lw=2.5, label='Seen before has the larger flow'),
+fig.text(0.5, 0.965, 'Net Granger causality: ' + TITLE, ha='center', fontsize=17)
+ax.legend(handles=[Line2D([0], [0], color=COL['new'], lw=2.5, label=f'{A_LAB} has the larger flow'),
+                   Line2D([0], [0], color=COL['seen'], lw=2.5, label=f'{B_LAB} has the larger flow'),
                    Line2D([0], [0], color='0.3', lw=2, ls=(0, (2, 1.5)), label='direction differs between conditions')],
           loc='lower left', fontsize=9, frameon=False, title='Arrow direction from', title_fontsize=9)
 cax = fig.add_axes([0.71, 0.085, 0.21, 0.016])
 cb = fig.colorbar(plt.cm.ScalarMappable(norm=anorm, cmap=acmap), cax=cax, orientation='horizontal')
 cb.set_label('Region |difference| (spline z)', fontsize=10); cb.ax.tick_params(labelsize=8)
 cb.ax.xaxis.set_label_position('top')
-fig.text(0.5, 0.02, 'Arrows: New − seen before spline contrast; width = |difference| (spline z, capped at 6); direction and '
-         'colour from the condition with the larger |spline z|.\nSeen before = (Old + Recent)/2. Region colour: size of the '
+fig.text(0.5, 0.02, f'Arrows: {TITLE} spline contrast; width = |difference| (spline z, capped at 6); direction and '
+         'colour from the condition with the larger |spline z|.\n' + ('' if RO else 'Seen before = (Old + Recent)/2. ') + 'Region colour: size of the '
          'region’s difference over its arrowed connections (independence). Grey = no arrows.',
          ha='center', fontsize=8.5, color='0.3')
 tax = fig.add_axes([0.05, 0.108, 0.45, 0.012])
