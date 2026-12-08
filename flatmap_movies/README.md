@@ -91,6 +91,15 @@ directions and sender/receiver roles in all figures made from the old data are r
 
 `movies/gc_pooled_spline_frames.svg`: five frames of that movie (125, 219, 312, 406, 500 ms), the smallest evenly spaced set of time points in which every one of its 44 connections appears at least once; made with `scripts/pooled_frames_svg.py`.
 
+**Correction across connections (`*_fdr` outputs, `tables_fdr/`):** the simultaneous band only corrects across time
+within a connection. For each connection, an effective number of independent time points is recovered from its
+simultaneous critical value c (1 − (1 − p(c))^N_eff = 0.05); its global p-value is 1 − (1 − p_min)^N_eff, with p_min
+from the largest |spline z|. Benjamini–Hochberg FDR across the 361 connections (q < .05) keeps 9 connections
+(Bonferroni: 3); within them, time points with |z| above the critical value at the FDR-implied per-connection α
+(median 3.93 vs 2.85) are kept, then the usual sign, ≥3-time-point and edge rules apply → 6 connections.
+Global p-values: `tables/pooled_spline_global_p.csv`. `movies/gc_pooled_spline_frames_fdr.svg` shows the 2 frames
+(219, 406 ms) that together contain all 6.
+
 `scripts/glasser_to_region_nsd_connectivity.csv` maps Glasser parcels to the new ROIs (inferred from `ROIs`/`G1`/`G2`;
 `R1`/`R2` are again swapped in ~20% of rows). `flatmap.py` uses it when `FLATMAP_G2R` points to it:
 
