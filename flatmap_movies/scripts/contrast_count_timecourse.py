@@ -5,7 +5,7 @@ dominant-condition contrast movie) and counts, per time point, the connections w
 whose dominant condition (larger |spline z|) is the first condition (teal) or the second condition (orange).
 
 usage: python contrast_count_timecourse.py <tables_dir> <out.svg|png> [new_vs_seen|recent_vs_old] [bonf3] [fdranova]
-       [title=...] [labels=A,B]
+       [title=...] [labels=A,B] [ymax=N]  (ymax: shared y-axis across figures)
 """
 import sys
 from pathlib import Path
@@ -35,10 +35,11 @@ for k, lab in zip(['new', 'seen'], LABELS):
     ax.plot(ms, cnt[k].values, color=COL[k], lw=2.2, marker='o', ms=3.5, label=f'Stronger for {lab}')
     pk = cnt[k].idxmax()
     ax.annotate(f'{cnt[k].max()} at {pk * 1000:.0f} ms', (pk * 1000, cnt[k].max()), xytext=(0, 7),
-                textcoords='offset points', ha='center', fontsize=8, color=COL[k])
+                textcoords='offset points', ha='center', fontsize=8, color=COL[k], bbox=dict(fc='white', ec='none', pad=0.5, alpha=0.85))
 tot = cnt['new'] + cnt['seen']
 ax.plot(ms, tot.values, color='0.6', lw=1.2, ls='--', label='Total')
-ax.set_xlim(0, 1000); ax.set_ylim(0, max(tot.max(), 1) * 1.15)
+YMAX = next((float(a.split('=', 1)[1]) for a in args if a.startswith('ymax=')), max(tot.max(), 1) * 1.15)
+ax.set_xlim(0, 1000); ax.set_ylim(0, YMAX)
 ax.set_xlabel('Time after image onset (ms)'); ax.set_ylabel('Significant connections')
 ax.yaxis.get_major_locator().set_params(integer=True)
 for s in ['top', 'right']: ax.spines[s].set_visible(False)
