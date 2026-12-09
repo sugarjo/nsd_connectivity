@@ -77,12 +77,35 @@ o['grp'] = 2
 o.loc[cpv.index[cpv > 0], 'grp'] = 0
 o.loc[cpv.index[cpv < 0], 'grp'] = 1
 o['key'] = [cpt.get(r, np.nan) if o.loc[r, 'grp'] < 2 else lpt.get(r, np.nan) for r in regions]
-o = o.sort_values(['grp', 'key'])
+# split_driver: split each contrast group by what drives the region's peak contrast, from the dominant-condition
+# contrast arrows (contrast_dominant_*_cells.csv) over the region's peak run: positive contrast = more output for
+# the first condition (first) or more input for the second condition (second); negative = more output for the
+# second condition (first) or more input for the first condition (second). Weights = |contrast z|.
+SPLIT = 'split_driver' in sys.argv[3:]
+o['sub'] = 0
+if SPLIT:
+    dfile = T / (f"contrast_dominant_{'recent_minus_old' if RO else 'new_minus_seen'}"
+                 + ('_bonf3' if 'bonf3' in sys.argv[3:] else '') + ('_fdranova' if 'fdranova' in sys.argv[3:] else '') + '_cells.csv')
+    dc = pd.read_csv(dfile); dc = dc[dc.sel]
+    dc['zc'] = (dc.est / dc.spline_se).abs()
+    ab = dc.ROIs.str.split('-', n=1, expand=True)
+    dc['src'] = np.where(dc.dom_z > 0, ab[0], ab[1]); dc['dst'] = np.where(dc.dom_z > 0, ab[1], ab[0])
+    for r in o.index[o.grp < 2]:
+        row = Mo_[C].loc[r]; sg = np.sign(cpv[r]); i = list(times).index(cpt[r]); lo = hi = i
+        while lo > 0 and np.sign(row.iloc[lo - 1]) == sg: lo -= 1
+        while hi < len(times) - 1 and np.sign(row.iloc[hi + 1]) == sg: hi += 1
+        w = dc[(dc.Time >= times[lo] - 1e-9) & (dc.Time <= times[hi] + 1e-9)]
+        out_c, in_c = ('new', 'seen') if sg > 0 else ('seen', 'new')
+        w_out = w[(w.dom == out_c) & (w.src == r)].zc.sum(); w_in = w[(w.dom == in_c) & (w.dst == r)].zc.sum()
+        o.loc[r, 'sub'] = 0 if w_out >= w_in else 1
+        o.loc[r, 'w_out'] = w_out; o.loc[r, 'w_in'] = w_in
+o = o.sort_values(['grp', 'sub', 'key'])
 CONTRAST_ONLY = 'contrast_only' in sys.argv[3:]
 if CONTRAST_ONLY:
     o = o[o.grp < 2]
 order = list(o.index)
 bounds = [int((o.grp == 0).sum()), int((o.grp <= 1).sum())]
+sub_bounds = [int(((o.grp == 0) & (o['sub'] == 0)).sum()), int((o.grp == 0).sum() + ((o.grp == 1) & (o['sub'] == 0)).sum())] if SPLIT else []
 
 ms = times * 1000; dt = ms[1] - ms[0]; edges = np.r_[ms - dt / 2, ms[-1] + dt / 2]
 ROW_IN = 0.3   # row height in inches (identical across figures)
@@ -103,6 +126,8 @@ for ax, (tag, title) in zip(axs, tags):
     ax.set_xlabel('Time after image onset (ms)', fontsize=9)
     for y in bounds:
         ax.axhline(y, color='0.15', lw=1.1)
+    for y in sub_bounds:
+        ax.axhline(y, color='0.15', lw=0.8, ls=(0, (3, 2)))
     ax.set_title(title, fontsize=11, loc='left', fontweight='bold')
     for s_ in ['top', 'right']: ax.spines[s_].set_visible(False)
     ax.set_yticks([])
@@ -110,6 +135,11 @@ axs[0].set_yticks(np.arange(len(order)) + 0.5)
 axs[0].set_yticklabels([LABEL.get(r, r) for r in order], fontsize=8)
 grp_lab = [f'more output /\nless input\nfor {WHO}', f'more input /\nless output\nfor {WHO}', 'no significant\ncontrast']
 starts = [0] + bounds; ends = bounds + [len(order)]
+if SPLIT:
+    OTHER = (LABELS[1] if LABELS else 'Old' if RO else 'seen before')
+    grp_lab = [f'more output\nfor {WHO}', f'more input\nfor {OTHER}', f'more output\nfor {OTHER}', f'more input\nfor {WHO}']
+    cuts = [0, sub_bounds[0], bounds[0], sub_bounds[1], bounds[1]]
+    starts, ends = cuts[:-1], cuts[1:]
 for lab, a, b in zip(grp_lab, starts, ends):
     if b > a:
         axs[2].text(1.02, 1 - (a + b) / 2 / len(order), lab, transform=axs[2].transAxes, va='center', fontsize=8,
@@ -125,7 +155,7 @@ fig.text(0.02, 0.12 / H, ('Colour: spline z of the region’s mean signed estima
                            'Colour: mean signed spline z (estimate/SE) of the region’s significant connections in that panel ' if SPLINE_VALUES else
                            'Colour: t across subjects of each region’s mean signed GC over its significant connections in that panel ')
          + f'(capped at ±{NMAX:g}), as in the corresponding three-panel movie. Grey: no significant connections. Rows ordered by the '
-         + ('contrast panel (sign at peak, then peak time)' + (f' of the {ORDER_FROM} version, shared with the other versions.' if ORDER_FROM else '.')), fontsize=7, color='0.35')
+         + ('contrast panel: sign at peak, then driver (output of one condition vs input of the other, from contrast arrows around the peak), then peak time.' if SPLIT else 'contrast panel (sign at peak, then peak time)' + (f' of the {ORDER_FROM} version, shared with the other versions.' if ORDER_FROM else '.')), fontsize=7, color='0.35')
 fig.savefig(out)
 o.assign(contrast_peak_ms=[round(cpt[r] * 1000) if r in cpt.index else np.nan for r in o.index],
          contrast_peak_t=[cpv.get(r, np.nan) for r in o.index]).to_csv(out.with_suffix('.csv'))

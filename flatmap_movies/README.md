@@ -217,3 +217,5 @@ stronger or B→A got weaker. Using the familiar (Old+Recent)/2 direction as ref
 In `ROIs_all_data_used.csv`, `R1`/`R2` are swapped relative to `ROIs`/`G1`/`G2` in 737 of the
 3,219 Glasser pairs. These scripts use `ROIs`, `G1` and `G2`, which are consistent with each other,
 and ignore `R1`/`R2`.
+
+**Driver-split region plot:** `movies/region_timeline_new_vs_seen_before_delta_bonf3_fdranova_split.svg`/`.png`/`.csv` (`region_timeline_3panel.py … split_driver`): as the corrected Delta New vs seen before region plot, but each contrast group is split (dashed line) by what drives the region's peak contrast, from the dominant-condition contrast arrows over the region's peak run (weights = |contrast z|): more output for New / more input for seen before (top), more output for seen before / more input for New (bottom); then peak time. The `.csv` lists the output (`w_out`) and input (`w_in`) weights.
