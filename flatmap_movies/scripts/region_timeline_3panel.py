@@ -97,7 +97,16 @@ if SPLIT:
         w = dc[(dc.Time >= times[lo] - 1e-9) & (dc.Time <= times[hi] + 1e-9)]
         out_c, in_c = ('new', 'seen') if sg > 0 else ('seen', 'new')
         w_out = w[(w.dom == out_c) & (w.src == r)].zc.sum(); w_in = w[(w.dom == in_c) & (w.dst == r)].zc.sum()
-        o.loc[r, 'sub'] = 0 if w_out >= w_in else 1
+        # primary: condition panels over the peak run (output of the 'output' condition = its positive region z,
+        # input of the 'input' condition = its negative region z); arrows only when both panels are empty there
+        cols = times[lo:hi + 1]
+        po, pi = (Mo_[A], Mo_[B]) if sg > 0 else (Mo_[B], Mo_[A])
+        p_out = po.loc[r, cols].clip(lower=0).sum(); p_in = (-pi.loc[r, cols]).clip(lower=0).sum()
+        if p_out + p_in > 0:
+            o.loc[r, 'sub'] = 0 if p_out >= p_in else 1; o.loc[r, 'basis'] = 'panels'
+        else:
+            o.loc[r, 'sub'] = 0 if w_out >= w_in else 1; o.loc[r, 'basis'] = 'arrows'
+        o.loc[r, 'p_out'] = p_out; o.loc[r, 'p_in'] = p_in
         o.loc[r, 'w_out'] = w_out; o.loc[r, 'w_in'] = w_in
 o = o.sort_values(['grp', 'sub', 'key'])
 CONTRAST_ONLY = 'contrast_only' in sys.argv[3:]
@@ -155,7 +164,7 @@ fig.text(0.02, 0.12 / H, ('Colour: spline z of the region’s mean signed estima
                            'Colour: mean signed spline z (estimate/SE) of the region’s significant connections in that panel ' if SPLINE_VALUES else
                            'Colour: t across subjects of each region’s mean signed GC over its significant connections in that panel ')
          + f'(capped at ±{NMAX:g}), as in the corresponding three-panel movie. Grey: no significant connections. Rows ordered by the '
-         + ('contrast panel: sign at peak, then driver (output of one condition vs input of the other, from contrast arrows around the peak), then peak time.' if SPLIT else 'contrast panel (sign at peak, then peak time)' + (f' of the {ORDER_FROM} version, shared with the other versions.' if ORDER_FROM else '.')), fontsize=7, color='0.35')
+         + ('contrast panel: sign at peak, then driver (output vs input in the left/middle panels over the peak window; arrows if empty), then peak time.' if SPLIT else 'contrast panel (sign at peak, then peak time)' + (f' of the {ORDER_FROM} version, shared with the other versions.' if ORDER_FROM else '.')), fontsize=7, color='0.35')
 fig.savefig(out)
 o.assign(contrast_peak_ms=[round(cpt[r] * 1000) if r in cpt.index else np.nan for r in o.index],
          contrast_peak_t=[cpv.get(r, np.nan) for r in o.index]).to_csv(out.with_suffix('.csv'))
