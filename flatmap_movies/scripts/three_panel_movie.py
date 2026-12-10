@@ -57,7 +57,8 @@ if BONF > 1:
     PFX += f'_bonf{BONF}'
 if FDR_ANOVA:
     PFX += '_fdranova'
-Z, MIN_RUN, TMAX, NMAX = 1.959964, 3, 10.0, 5.0
+Z, TMAX, NMAX = 1.959964, 10.0, 5.0
+MIN_RUN = int(__import__('os').environ.get('MIN_RUN', 3))   # min consecutive significant time points per connection
 GREY_ARROW = '0.3'   # contrast-only arrows: between black arrows (0.12) and region borders (0.45)
 if SPLINE_VALUES:
     TMAX = NMAX = 6.0   # spline z runs on a narrower range than raw t
@@ -90,7 +91,7 @@ def select(spl, raw_t, edge_rule=False):
         t0, t1 = a.Time.min(), a.Time.max()
         # EDGE_ON=est: judge the edge peak (and trough) on |estimate| instead of |estimate/SE|
         k = a[a.sel].assign(z=lambda x: (x.est if EDGE_ON_EST else x.est / x.spline_se).abs())
-        keep, removed = trim_edge_peaks(k, 'window', 'z', t0, t1)
+        keep, removed = trim_edge_peaks(k, 'window', 'z', t0, t1, MIN_RUN)
         for w, rows in removed:
             g = k[k.window == w]
             print(f'    arrow edge-peak trim: {g.ROIs.iloc[0]}  window {g.Time.min() * 1000:.0f}-{g.Time.max() * 1000:.0f} ms, '

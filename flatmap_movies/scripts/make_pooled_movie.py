@@ -58,7 +58,7 @@ pair_t = ttest(pooled, ['ROIs', 'Time'], 'gc')
 
 POOLED_SPLINE = MODE in ('pooled_spline', 'new_vs_familiar')
 PREFIX = 'new_vs_familiar' if NVF else 'pooled'
-MIN_RUN = 3
+MIN_RUN = int(__import__('os').environ.get('MIN_RUN', 3))   # min consecutive significant time points per connection
 if POOLED_SPLINE:
     # ---------- selection: pooled spline (mean of 3 stage curves), simultaneous band with max stage crit ----------
     P = pd.read_csv(stats_dir / f'{PREFIX}_spline.csv')

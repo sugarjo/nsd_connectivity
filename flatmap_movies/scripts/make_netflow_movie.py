@@ -59,7 +59,7 @@ print('subjects per region: median %d, min %d' % (net.n.median(), net.n.min()))
 arr = pd.read_csv(stats_dir / 'raw_stage_stats.csv')
 HYBRID = MODE in ('hybrid', 'hybrid_qc')
 QC = MODE == 'hybrid_qc'
-MIN_RUN = 3
+MIN_RUN = int(__import__('os').environ.get('MIN_RUN', 3))   # min consecutive significant time points per connection
 if HYBRID:
     # arrow selection from the spline model, arrow size/direction from raw t
     sp = pd.read_csv(data_dir / 'ROIs_all_splines.csv', index_col=0).rename(columns={'Memory_Stage': 'panel'})

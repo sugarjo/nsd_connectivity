@@ -94,9 +94,14 @@ def trim_region_edge_peaks(net, keys, t0, t1, min_run=3, step=0.03125):
     return n[keep].drop(columns='win')
 
 
-def trim_arrow_edge_peaks(sel, keys, est_col, se_col, t0, t1, min_run=3, step=0.03125):
+# minimum number of consecutive significant time points for a connection (arrow); env MIN_RUN, default 3
+ARROW_MIN_RUN = int(os.environ.get('MIN_RUN', 3))
+
+
+def trim_arrow_edge_peaks(sel, keys, est_col, se_col, t0, t1, min_run=None, step=0.03125):
     """Arrows: split selected cells into windows (consecutive time points per keys) and trim windows whose peak
     |est/se| is at t0 / t1 from that edge to the first trough (trim_edge_peaks). Returns the kept cells."""
+    min_run = ARROW_MIN_RUN if min_run is None else min_run
     keys = list(keys)
     k = sel.sort_values(keys + ['Time']).reset_index(drop=True)
     new = (k[keys] != k[keys].shift()).any(axis=1) | (k.Time.diff() > step * 1.5)
