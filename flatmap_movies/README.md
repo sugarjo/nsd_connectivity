@@ -241,4 +241,6 @@ and ignore `R1`/`R2`.
 
 **Mean |seen before| − |New| per connection:** `movies/abs_diff_seen_minus_new.csv` (+ `_summary.csv`; `_sigconn` = only each band's significant New vs seen before connections), from `scripts/abs_diff_seen_minus_new.py <out.csv> Delta=<data>[::<cells.csv>] ...`. Per patient, connection and time point |net GC| (weighted over Glasser pairs; seen before = (Old + Recent)/2), difference |seen before| − |New| averaged over 0–1 s, then across patients. Summary: mean over connections, t-test across patients (each patient's mean over connections and time) and Wilcoxon across connections.
 
+**Time course of |seen before| − |New|:** `movies/abs_diff_seen_minus_new_timecourse.svg`/`.png`/`.csv` (`scripts/abs_diff_timecourse.py <out.svg> Delta=<data>[::<cells.csv>] ...`): per patient the difference averaged over connections; mean ± SEM across patients per time point; top row all connections, bottom row only the significant contrast connections; one-sample t-test per time point, BH-FDR across time.
+
 **Contrast counts, all bands in one figure:** `movies/contrast_count_new_vs_seen_before_all_bands_bonf3_fdranova.svg`/`.png` (`scripts/contrast_count_all_bands.py <out> Delta=<csv> Theta=<csv> Alpha=<csv>`), three panels with a shared y-axis built from the per-band count CSVs (current band-specific run lengths).
