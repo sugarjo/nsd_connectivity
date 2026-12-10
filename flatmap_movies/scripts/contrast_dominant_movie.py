@@ -49,6 +49,18 @@ COL = {'new': '#01665e', 'seen': '#b35806'}
 
 con = pd.read_csv(T / f'{PFX}_{CTAG}_selected_cells.csv')   # t = contrast spline z
 reg = pd.read_csv(T / f'{PFX}_{CTAG}_region_netflow_stats.csv')
+# only_pairs=<csv with a ROIs column>: keep only those connections (e.g. the pooled movie's), region colours recomputed
+ONLY = next((x.split('=', 1)[1] for x in sys.argv[6:] if x.startswith('only_pairs=')), None)
+if ONLY:
+    from make_movie_helpers import drop_short_region_runs
+    keep = set(pd.read_csv(ONLY).ROIs)
+    con = con[con.ROIs.isin(keep)].copy()
+    x = con[['ROIs', 'Time', 'est', 'spline_se']].copy()
+    x['A'] = x.ROIs.map(lambda q: split_pair(q)[0]); x['B'] = x.ROIs.map(lambda q: split_pair(q)[1])
+    lg = pd.concat([x.assign(region=x.A, fe=x.est), x.assign(region=x.B, fe=-x.est)]).assign(v=lambda d: d.spline_se ** 2)
+    nt = lg.groupby(['region', 'Time']).agg(m=('fe', 'mean'), vs=('v', 'sum'), n=('fe', 'count')).reset_index()
+    nt['t'] = nt.m / (np.sqrt(nt.vs) / nt.n)
+    reg = drop_short_region_runs(nt[['region', 'Time', 't', 'n']])
 sp = pd.read_csv(data_dir / 'ROIs_all_splines.csv', index_col=0)
 def stage_z(stage):
     x = sp[sp.Memory_Stage == stage]
@@ -66,7 +78,7 @@ con['z_seen'] = [zf.get((r, t), np.nan) for r, t in zip(con.ROIs, con.Time)]
 con['dom'] = np.where(con.z_new.abs() >= con.z_seen.abs(), 'new', 'seen')
 con['dom_z'] = np.where(con.dom == 'new', con.z_new, con.z_seen)
 con['flip'] = np.sign(con.z_new) != np.sign(con.z_seen)
-con.to_csv(T / (('contrast_dominant_recent_minus_old' if RO else 'contrast_dominant_new_minus_seen') + (f'_bonf{BONF}' if BONF > 1 else '') + ('_fdranova' if FDR_ANOVA else '') + '_cells.csv'), index=False)
+con.to_csv(T / (('contrast_dominant_recent_minus_old' if RO else 'contrast_dominant_new_minus_seen') + (f'_bonf{BONF}' if BONF > 1 else '') + ('_fdranova' if FDR_ANOVA else '') + ('_onlypooled' if ONLY else '') + '_cells.csv'), index=False)
 print(f"arrows {len(con)}: {A_LAB} dominant {int((con.dom == 'new').sum())}, {B_LAB} dominant "
       f"{int((con.dom == 'seen').sum())}, direction flipped between conditions {int(con.flip.sum())}")
 
@@ -107,7 +119,7 @@ cb.set_label('Region |difference| (spline z)', fontsize=10); cb.ax.tick_params(l
 cb.ax.xaxis.set_label_position('top')
 fig.text(0.5, 0.02, f'Arrows: {TITLE} spline contrast' + (f' (p \u00d7 {BONF}, Bonferroni across contrasts' + (', FDR anova p < .05' if FDR_ANOVA else '') + ')' if BONF > 1 else (' (FDR anova p < .05)' if FDR_ANOVA else '')) + f'; width = |difference| (spline z, capped at 6); direction and '
          'colour from the condition with the larger |spline z|.\n' + ('' if RO else 'Seen before = (Old + Recent)/2. ') + 'Region colour: size of the '
-         'region’s difference over its arrowed connections (independence). Grey = no arrows.',
+         'region’s difference over its arrowed connections (independence). Grey = no arrows.' + ('\nOnly connections shown in the pooled (all conditions) movie.' if ONLY else ''),
          ha='center', fontsize=8.5, color='0.3')
 tax = fig.add_axes([0.05, 0.108, 0.45, 0.012])
 tax.set_xlim(times[0], times[-1]); tax.set_ylim(0, 1); tax.set_yticks([]); tax.tick_params(labelsize=8)
