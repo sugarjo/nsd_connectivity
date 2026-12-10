@@ -1,3 +1,4 @@
+import os
 import flatmap as F
 ABBR = {
     'Amygdala': 'Amy', 'Angular gyrus': 'AnG', 'Anterior Insula': 'aIns',
@@ -100,7 +101,7 @@ def trim_arrow_edge_peaks(sel, keys, est_col, se_col, t0, t1, min_run=3, step=0.
     k = sel.sort_values(keys + ['Time']).reset_index(drop=True)
     new = (k[keys] != k[keys].shift()).any(axis=1) | (k.Time.diff() > step * 1.5)
     k['win'] = new.cumsum()
-    k['z'] = (k[est_col] / k[se_col]).abs()
+    k['z'] = (k[est_col] if os.environ.get('EDGE_ON') == 'est' else k[est_col] / k[se_col]).abs()   # EDGE_ON=est: |estimate|
     keep, removed = trim_edge_peaks(k, 'win', 'z', t0, t1, min_run)
     for w, rows in removed:
         g = k[k.win == w]

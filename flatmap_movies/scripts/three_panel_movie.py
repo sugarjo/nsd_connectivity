@@ -72,6 +72,9 @@ def ttest(df, keys, col):
     return o
 
 
+EDGE_ON_EST = __import__('os').environ.get('EDGE_ON') == 'est'
+
+
 def select(spl, raw_t, edge_rule=False):
     """spl: ROIs, Time, est, sig (+ spline_se if edge_rule).  raw_t: ROIs, Time, mean, t, n.  Returns selected cells.
     edge_rule: drop whole significance windows whose peak |est/se| lies at the first (t=0) or last available
@@ -85,7 +88,8 @@ def select(spl, raw_t, edge_rule=False):
     a['window'] = rid.where(a.sel)
     if edge_rule:
         t0, t1 = a.Time.min(), a.Time.max()
-        k = a[a.sel].assign(z=lambda x: (x.est / x.spline_se).abs())   # spline estimate / its SE
+        # EDGE_ON=est: judge the edge peak (and trough) on |estimate| instead of |estimate/SE|
+        k = a[a.sel].assign(z=lambda x: (x.est if EDGE_ON_EST else x.est / x.spline_se).abs())
         keep, removed = trim_edge_peaks(k, 'window', 'z', t0, t1)
         for w, rows in removed:
             g = k[k.window == w]
