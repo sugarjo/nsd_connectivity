@@ -17,6 +17,9 @@ import matplotlib.pyplot as plt
 
 out = Path(sys.argv[1])
 bands = [a.split('=', 1) for a in sys.argv[2:] if '=' in a]
+# optional: Band=<data_dir>::<csv with a ROIs column> restricts the analysis to those connections
+PAIRS = {b: D.split('::')[1] for b, D in bands if '::' in D}
+bands = [(b, D.split('::')[0]) for b, D in bands]
 COL = {'New': '#01665e', 'Seen before': '#b35806'}
 plt.rcParams['svg.fonttype'] = 'none'
 
@@ -33,6 +36,8 @@ rows = []
 for j, (b, D) in enumerate(bands):
     d = pd.read_csv(Path(D) / 'ROIs_all_data_used.csv', usecols=['subjID', 'Time', 'Memory_Stage', 'ROIs', 'gc_values', 'weights'])
     d = d[d.Time <= 1 + 1e-9]
+    if b in PAIRS:
+        d = d[d.ROIs.isin(set(pd.read_csv(PAIRS[b]).ROIs))]
     d['wg'] = d.gc_values * d.weights
     s = d.groupby(['subjID', 'ROIs', 'Time', 'Memory_Stage'])[['wg', 'weights']].sum()
     w = (s.wg / s.weights).unstack('Memory_Stage')
@@ -45,7 +50,7 @@ for j, (b, D) in enumerate(bands):
     for k in ['New', 'Seen before']:
         m = subj[k].groupby('Time').mean().reindex(times); se = subj[k].groupby('Time').sem().reindex(times)
         ax.plot(ms, m, color=COL[k], lw=2, label=k); ax.fill_between(ms, m - se, m + se, color=COL[k], alpha=0.2, lw=0)
-    ax.set_title(f'{b}  (n = {n_s} patients, {a.reset_index().groupby("subjID").ROIs.nunique().sum()} patient × connection units)',
+    ax.set_title(f'{b}  ({a.reset_index().ROIs.nunique()} connections, n = {n_s} patients)',
                  fontsize=9, loc='left')
     if j == 0: ax.set_ylabel('Brain-wide mean |net GC|'); ax.legend(frameon=False, fontsize=8)
     ax2 = axs[1, j]
@@ -71,7 +76,7 @@ for j, (b, D) in enumerate(bands):
     print(b, 'FDR-significant time points:', [round(t) for t in ms[sig]], '| p<.05 uncorrected:', [round(t) for t in ms[p < 0.05]])
 fig.text(0.01, 0.005, 'Per patient: |net GC| per connection (weighted mean over Glasser pairs; seen before = (Old + Recent)/2), averaged over '
          'all of that patient\'s connections; mean ± SEM across patients. Bottom: paired difference; filled squares = BH-FDR q < .05 '
-         'across time points (colour = condition with larger value), open squares = p < .05 uncorrected.', fontsize=6.3, color='0.4', wrap=True)
+         'across time points (colour = condition with larger value), open squares = p < .05 uncorrected.' + ('\nOnly the connections with a significant New vs seen before spline contrast (p × 3 + FDR anova) in each band.' if PAIRS else ''), fontsize=6.3, color='0.4', wrap=True)
 fig.tight_layout(rect=(0, 0.04, 1, 1))
 fig.savefig(out)
 pd.DataFrame(rows).to_csv(out.with_suffix('.csv'), index=False)

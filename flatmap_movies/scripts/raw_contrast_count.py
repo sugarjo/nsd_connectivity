@@ -14,6 +14,9 @@ import matplotlib.pyplot as plt
 
 out = Path(sys.argv[1])
 bands = [a.split('=', 1) for a in sys.argv[2:] if '=' in a]
+# optional: Band=<data_dir>::<csv with a ROIs column> restricts the analysis to those connections
+PAIRS = {b: D.split('::')[1] for b, D in bands if '::' in D}
+bands = [(b, D.split('::')[0]) for b, D in bands]
 COL = {'new': '#01665e', 'seen': '#b35806'}
 plt.rcParams['svg.fonttype'] = 'none'
 fig, axs = plt.subplots(1, len(bands), figsize=(4.6 * len(bands), 3.6), dpi=200, squeeze=False, sharey=True)
@@ -21,6 +24,8 @@ rows = []
 for j, (b, D) in enumerate(bands):
     d = pd.read_csv(Path(D) / 'ROIs_all_data_used.csv', usecols=['subjID', 'Time', 'Memory_Stage', 'ROIs', 'gc_values', 'weights'])
     d = d[d.Time <= 1 + 1e-9]
+    if b in PAIRS:
+        d = d[d.ROIs.isin(set(pd.read_csv(PAIRS[b]).ROIs))]
     d['wg'] = d.gc_values * d.weights
     s = d.groupby(['subjID', 'ROIs', 'Time', 'Memory_Stage'])[['wg', 'weights']].sum()
     w = (s.wg / s.weights).unstack('Memory_Stage')
@@ -51,8 +56,8 @@ for j, (b, D) in enumerate(bands):
     print(b, 'tested', r.ROIs.nunique(), '| total sig per time: mean', round(tot.mean(), 1), 'max', tot.max(), 'at', round(tot.idxmax() * 1000),
           '| chance', round(chance.mean(), 1), '| time points above chance', int((tot > chance).sum()), 'of', len(times))
 fig.text(0.01, 0.01, 'Raw subject-level net GC (weighted mean over Glasser pairs); paired t-test New vs (Old + Recent)/2 across patients, '
-         'p < .05 uncorrected, per connection and time point; no spline, no multiple-comparison correction, no run-length rule.',
+         'p < .05 uncorrected, per connection and time point; no spline, no multiple-comparison correction, no run-length rule.' + ('\nOnly the connections with a significant New vs seen before spline contrast (p × 3 + FDR anova) in each band.' if PAIRS else ''),
          fontsize=6.3, color='0.4')
-fig.tight_layout(rect=(0, 0.05, 1, 1))
+fig.tight_layout(rect=(0, 0.08 if PAIRS else 0.05, 1, 1))
 fig.savefig(out)
 pd.DataFrame(rows).to_csv(out.with_suffix('.csv'), index=False)
