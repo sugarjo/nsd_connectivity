@@ -82,7 +82,7 @@ for ax, t in zip(axes, FRAMES):
     ax.set_aspect('equal'); ax.axis('off')
     ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
     ax.set_title(f'{t * 1000:.0f} ms', fontsize=13, fontweight='bold', loc='left', pad=2)
-    ax.text(1.0, 1.0, f'{len(dd)} connections', transform=ax.transAxes, ha='right', va='bottom', fontsize=9,
+    ax.text(1.0, 1.0, f'{len(dd)} connection' + ('' if len(dd) == 1 else 's'), transform=ax.transAxes, ha='right', va='bottom', fontsize=9,
             color='0.3')
 
 # last slot: colour bar
