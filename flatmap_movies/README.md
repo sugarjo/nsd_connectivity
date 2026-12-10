@@ -89,7 +89,7 @@ movie (spline z, independence region z) on the new data. Sign convention (confir
 means A→B. For the same `A-B` labels the old `ROIs_all_splines.7z` data have the opposite sign (r = −0.95), so arrow
 directions and sender/receiver roles in all figures made from the old data are reversed relative to the new data.
 
-`movies/gc_pooled_spline_frames.svg`: five frames of that movie (125, 219, 312, 406, 500 ms), the smallest evenly spaced set of time points in which every one of its 44 connections appears at least once; made with `scripts/pooled_frames_svg.py`.
+`movies/gc_pooled_spline_frames.svg`: five frames of that movie (125, 219, 312, 406, 500 ms), the smallest evenly spaced set of time points in which every one of its 43 connections appears at least once; made with `scripts/pooled_frames_svg.py`.
 
 `movies/region_timeline_pooled_peak_spline_indep.svg`/`.png`: region × time plot for that movie (uncorrected; same inclusion rules), rows ordered by role at peak, then peak time.
 
@@ -107,9 +107,9 @@ directions and sender/receiver roles in all figures made from the old data are r
 
 **Continuous areas:** the pooled spline movies for Delta, Theta and Alpha are drawn with `FLATMAP_FILL=1`, which applies the same display-only fill as the coverage map (V3 → EVC, 55b → PreM, VMV2/VMV3 → IT, V4t → MT+), so these ROIs appear as one continuous area and their arrow anchors move accordingly. The fill does not affect any analysis.
 
-**Band figures:** `movies/gc_pooled_frames_delta.svg`, `Theta/movies/gc_pooled_frames_theta.svg`, `Alpha/movies/gc_pooled_frames_alpha.svg` show the same 5 evenly spaced time points (94, 219, 344, 469, 594 ms; 125 ms apart) for each band, with continuous areas. Among evenly spaced sets, this one shows a high share of each band's connections across the widest time range: Delta 93%, Theta 92%, Alpha 97%.
+**Band figures:** `movies/gc_pooled_frames_delta.svg`, `Theta/movies/gc_pooled_frames_theta.svg`, `Alpha/movies/gc_pooled_frames_alpha.svg` show the same 5 evenly spaced time points (94, 219, 344, 469, 594 ms; 125 ms apart) for each band, with continuous areas. Among evenly spaced sets, this one shows a high share of each band's connections across the widest time range: Delta 93%, Theta 94%, Alpha 100%.
 
-**Band region plots:** `movies/region_timeline_pooled_peak_delta.svg`, `Theta/movies/region_timeline_pooled_peak_theta.svg`, `Alpha/movies/region_timeline_pooled_peak_alpha.svg` (+ `.png`, `.csv`): peak-ordered region × time plots of the pooled spline result (spline z, independence), showing only regions with at least one significant connection (Delta 29, Theta 29, Alpha 23 of 34).
+**Band region plots:** `movies/region_timeline_pooled_peak_delta.svg`, `Theta/movies/region_timeline_pooled_peak_theta.svg`, `Alpha/movies/region_timeline_pooled_peak_alpha.svg` (+ `.png`, `.csv`): peak-ordered region × time plots of the pooled spline result (spline z, independence), showing only regions with at least one significant connection (Delta 29, Theta 29, Alpha 21 of 34).
 
 **Band contrast movies:** `movies/gc_new_minus_seen_before_dominant.mp4` (Delta), `Theta/movies/…` and `Alpha/movies/…`: New − seen before with dominant-condition arrows, continuous areas, band in the title. Theta and Alpha contrast tables were built with `new_vs_familiar.py` and `three_panel_movie.py … new_vs_seen spline_indep` as for Delta.
 
@@ -224,4 +224,4 @@ and ignore `R1`/`R2`.
 
 **Onset contrast splines:** `movies/splines_new_vs_seen_before_onset_connections_delta.svg`/`.png` (`scripts/plot_nvs_contrast_splines.py <data_dir> <tables> <out> 3 ACC-IPS ACC-TPOJ ACC-pIC HP-paraIC fdranova`): New and seen-before splines (top) and the New − seen before contrast (bottom; pointwise CI, simultaneous band, p × 3 band, corrected significant points) for the four Delta contrast connections significant at t = 0.
 
-**Edge rule on the estimate (`EDGE_ON=est`):** setting the environment variable `EDGE_ON=est` makes the edge-peak rule (arrows; `three_panel_movie.py` and `make_movie_helpers.trim_arrow_edge_peaks`) judge the peak and trough on |estimate| instead of |estimate/SE|. All contrast outputs (New vs seen before, Within day vs Between days; all bands, all correction levels: tables, movies, frame SVGs, region plots, count plots) were regenerated with `EDGE_ON=est`. The pooled and condition-specific movies (`make_pooled_movie.py`, `make_netflow_movie.py`) still use the default |z| rule.
+**Edge rule on the estimate (`EDGE_ON=est`):** setting the environment variable `EDGE_ON=est` makes the edge-peak rule (arrows; `three_panel_movie.py` and `make_movie_helpers.trim_arrow_edge_peaks`) judge the peak and trough on |estimate| instead of |estimate/SE|. All contrast outputs (New vs seen before, Within day vs Between days; all bands, all correction levels: tables, movies, frame SVGs, region plots, count plots) were regenerated with `EDGE_ON=est`. The pooled spline movies for all three bands (with their 5-frame SVGs and peak-ordered region plots) were also regenerated with `EDGE_ON=est`: Delta 44 → 43 connections (EC-PCC removed; ACC-DLPFC trimmed to 0–406 ms), Theta 52 → 49 (AMYG-pIC, PreM-DLPFC, pIC-STC removed), Alpha 29 → 25 (HP-TP, PCC-PHA, TE2-TP, pOP-STC removed). The condition-specific movies (`make_netflow_movie.py`) and the FDR-gated pooled movie (`*_fdr`) still use the default |z| rule.
