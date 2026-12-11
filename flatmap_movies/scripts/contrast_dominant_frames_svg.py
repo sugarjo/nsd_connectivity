@@ -100,7 +100,7 @@ for i, t0 in enumerate(FRAMES):
 fig.text(0.5, 1 - TOP / 2 / FH, 'Net Granger causality: ' + TITLE + (f' \u2014 {BAND}' if BAND else ''), ha='center', va='center', fontsize=16)
 fig.legend(handles=[Line2D([0], [0], color=COL['new'], lw=2.5, label=f'{A_LAB} has the larger flow'),
                     Line2D([0], [0], color=COL['seen'], lw=2.5, label=f'{B_LAB} has the larger flow'),
-                    Line2D([0], [0], color='0.3', lw=2, ls=(0, (2, 1.5)), label='direction differs between conditions')],
+                    Line2D([0], [0], color='0.3', lw=2, ls=(0, (2, 1.5)), label='opposite directions, both conditions |z| > 1.96')],
            loc='center', bbox_to_anchor=(0.3, BOT / 2 / FH), ncol=3, fontsize=10, frameon=False,
            title='Arrow direction from', title_fontsize=10)
 cax = fig.add_axes([0.66, (BOT / 2 - 0.05) / FH, 0.22, 0.12 / FH])

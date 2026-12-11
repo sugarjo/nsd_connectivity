@@ -4,7 +4,7 @@ Arrows = the contrast panel's selected connections (three_panel_spline_indep_new
 For each arrow (connection, time):
   - direction & colour: the condition (New or seen before) with the larger |spline z| on that connection at that
     time; teal = New, orange = seen before; arrowhead follows that condition's flow;
-  - dotted line: New and seen before flow in opposite directions on the connection (spline z signs differ);
+  - dotted line: New and seen before both significant on their own (|spline z| > 1.96) and flowing in opposite directions;
   - width: |contrast spline z| (difference).
 Region colour: |contrast| region spline z (independence), sequential purple.
 
@@ -77,7 +77,8 @@ con['z_new'] = [zn.get((r, t), np.nan) for r, t in zip(con.ROIs, con.Time)]
 con['z_seen'] = [zf.get((r, t), np.nan) for r, t in zip(con.ROIs, con.Time)]
 con['dom'] = np.where(con.z_new.abs() >= con.z_seen.abs(), 'new', 'seen')
 con['dom_z'] = np.where(con.dom == 'new', con.z_new, con.z_seen)
-con['flip'] = np.sign(con.z_new) != np.sign(con.z_seen)
+# dotted only when both conditions are significant on their own (|z| > 1.96) and flow in opposite directions
+con['flip'] = (np.sign(con.z_new) != np.sign(con.z_seen)) & (con.z_new.abs() > Z) & (con.z_seen.abs() > Z)
 con.to_csv(T / (('contrast_dominant_recent_minus_old' if RO else 'contrast_dominant_new_minus_seen') + (f'_bonf{BONF}' if BONF > 1 else '') + ('_fdranova' if FDR_ANOVA else '') + ('_onlypooled' if ONLY else '') + '_cells.csv'), index=False)
 print(f"arrows {len(con)}: {A_LAB} dominant {int((con.dom == 'new').sum())}, {B_LAB} dominant "
       f"{int((con.dom == 'seen').sum())}, direction flipped between conditions {int(con.flip.sum())}")
@@ -111,7 +112,7 @@ ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
 fig.text(0.5, 0.965, 'Net Granger causality: ' + TITLE + (f' \u2014 {BAND}' if BAND else ''), ha='center', fontsize=17)
 ax.legend(handles=[Line2D([0], [0], color=COL['new'], lw=2.5, label=f'{A_LAB} has the larger flow'),
                    Line2D([0], [0], color=COL['seen'], lw=2.5, label=f'{B_LAB} has the larger flow'),
-                   Line2D([0], [0], color='0.3', lw=2, ls=(0, (2, 1.5)), label='direction differs between conditions')],
+                   Line2D([0], [0], color='0.3', lw=2, ls=(0, (2, 1.5)), label='opposite directions, both conditions |z| > 1.96')],
           loc='lower left', fontsize=9, frameon=False, title='Arrow direction from', title_fontsize=9)
 cax = fig.add_axes([0.71, 0.085, 0.21, 0.016])
 cb = fig.colorbar(plt.cm.ScalarMappable(norm=anorm, cmap=acmap), cax=cax, orientation='horizontal')
