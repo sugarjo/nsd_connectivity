@@ -245,4 +245,6 @@ and ignore `R1`/`R2`.
 
 **Dotted arrows (stricter rule):** in `contrast_dominant_movie.py` an arrow is dotted only when New and seen before are both significant on their own (|spline z| > 1.96) and flow in opposite directions (previously: any sign difference). Colour and direction still come from the condition with the larger |spline z|. Re-rendered so far: `gc_new_minus_seen_before_dominant_bonf3_fdranova.mp4` for Delta/Theta/Alpha (dotted cells: Delta 3, S1_S2–EC; Theta 2, IPS–TP; Alpha 5, Aud–PreC and DLPFC–SPC). Other levels, the within- vs between-days movies and the frame SVGs still use the old rule.
 
+**Window panels (merged time windows):** `contrast_dominant_frames_svg.py` accepts frames as windows `a-b` (s, edges included ±2 ms); every connection significant anywhere in the window is drawn once at its within-window peak, region colour = max |z| in the window. `Alpha/movies/gc_new_minus_seen_before_windows_alpha_bonf3_fdranova.svg`/`.png`: 150–281, 400–501, 780–907 ms (9, 10, 12 connections).
+
 **Contrast counts, all bands in one figure:** `movies/contrast_count_new_vs_seen_before_all_bands_bonf3_fdranova.svg`/`.png` (`scripts/contrast_count_all_bands.py <out> Delta=<csv> Theta=<csv> Alpha=<csv>`), three panels with a shared y-axis built from the per-band count CSVs (current band-specific run lengths).

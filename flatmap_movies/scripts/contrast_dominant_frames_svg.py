@@ -6,6 +6,8 @@ arrow direction & colour from the condition with the larger |spline z| (teal = N
 dotted = opposite directions in the two conditions, width = |difference|; regions = |difference| (purple).
 
 usage: FLATMAP_G2R=<mapping.csv> python contrast_dominant_frames_svg.py <tables_dir> <out.svg> <t1,t2,...> (s) [new_vs_seen|recent_vs_old]
+A frame can be a time window 'a-b' (s, edges included), e.g. 0.15-0.281: every connection significant at any time point
+in the window is drawn once, at its peak (largest |difference|) within the window; region colour = max |z| in the window.
 """
 import sys
 from pathlib import Path
@@ -22,7 +24,7 @@ import flatmap as F
 from make_movie_helpers import ABBR, split_pair
 
 T, out = Path(sys.argv[1]), Path(sys.argv[2])
-FRAMES = [float(x) for x in sys.argv[3].split(',')]
+FRAMES = [tuple(float(y) for y in x.split('-')) if '-' in x else float(x) for x in sys.argv[3].split(',')]
 RO = len(sys.argv) > 4 and sys.argv[4] == 'recent_vs_old'
 BAND = sys.argv[5] if len(sys.argv) > 5 else ''
 BONF = next((int(x[4:]) for x in sys.argv[6:] if x.startswith('bonf') and x[4:].isdigit()), 1)
@@ -56,14 +58,24 @@ rb = F.vreg[b[:, 0]] != F.vreg[b[:, 1]]
 
 ncol = len(FRAMES) if len(FRAMES) <= 5 else 4
 nrow = int(np.ceil(len(FRAMES) / ncol))
-PW, PH, TOP, BOT = 4.6, 3.9, 0.6, 0.9       # inches: panel width/height, title strip, legend strip
+PW, PH, TOP, BOT = 4.6, 3.9, 0.6, (0.9 if ncol > 3 else 1.1)       # inches: panel width/height, title strip, legend strip
 FW, FH = PW * ncol, PH * nrow + TOP + BOT
 fig = plt.figure(figsize=(FW, FH), dpi=200)
 for i, t0 in enumerate(FRAMES):
     r_, c_ = divmod(i, ncol)
     ax = fig.add_axes([(c_ * PW + 0.05) / FW, (BOT + (nrow - 1 - r_) * PH + 0.05) / FH, (PW - 0.1) / FW, (PH - 0.35) / FH])
-    t = times[np.argmin(np.abs(times - t0))]
-    nt = reg[np.isclose(reg.Time, t)].set_index('region').t
+    if isinstance(t0, tuple):   # window: union of connections, each drawn at its within-window peak
+        w0, w1 = t0
+        rw = reg[(reg.Time >= w0 - 2e-3) & (reg.Time <= w1 + 2e-3)]
+        nt = rw.loc[rw.t.abs().groupby(rw.region).idxmax()].set_index('region').t
+        cw = con[(con.Time >= w0 - 2e-3) & (con.Time <= w1 + 2e-3)]
+        dd = cw.loc[cw.t.abs().groupby(cw.ROIs).idxmax()].assign(a=lambda x: x.t.abs()).sort_values('a')
+        ttl = f'{w0 * 1000:.0f}\u2013{w1 * 1000:.0f} ms'
+    else:
+        t = times[np.argmin(np.abs(times - t0))]
+        nt = reg[np.isclose(reg.Time, t)].set_index('region').t
+        dd = con[np.isclose(con.Time, t)].assign(a=lambda x: x.t.abs()).sort_values('a')
+        ttl = f'{t * 1000:.0f} ms'
     rc = {r: (np.array(acmap(anorm(min(abs(nt[r]), NMAX))))[:3] * 0.85 + 0.15 if r in nt.index
               else np.array([.92, .92, .92])) for r in F.REGIONS}
     fc = np.full((len(face_reg), 3), 0.92)
@@ -81,7 +93,6 @@ for i, t0 in enumerate(FRAMES):
         ax.plot(*xy, marker='o', ms=2.3, mfc='k', mec='w', mew=0.4, zorder=6)
         ax.text(xy[0], xy[1] + 5 + (4 if r in F.SUBCORT else 0), ABBR[r], ha='center', va='bottom', fontsize=5.5,
                 zorder=7, path_effects=[pe.withStroke(linewidth=1.6, foreground='w')])
-    dd = con[np.isclose(con.Time, t)].assign(a=lambda x: x.t.abs()).sort_values('a')
     for r in dd.itertuples():
         a_, b_ = pairs[r.ROIs]
         if r.dom_z < 0:
@@ -93,7 +104,7 @@ for i, t0 in enumerate(FRAMES):
                                      linestyle=(0, (2, 1.5)) if r.flip else '-'))
     ax.set_aspect('equal'); ax.axis('off')
     ax.set_xlim(F.xmin - 8, F.xmax + 8); ax.set_ylim(-172, F.ymax + 6)
-    ax.set_title(f'{t * 1000:.0f} ms', fontsize=12, fontweight='bold', loc='left', pad=2)
+    ax.set_title(ttl, fontsize=12, fontweight='bold', loc='left', pad=2)
     ax.text(1.0, 1.0, f'{len(dd)} connections', transform=ax.transAxes, ha='right', va='bottom', fontsize=8,
             color='0.3')
 
@@ -101,7 +112,7 @@ fig.text(0.5, 1 - TOP / 2 / FH, 'Net Granger causality: ' + TITLE + (f' \u2014 {
 fig.legend(handles=[Line2D([0], [0], color=COL['new'], lw=2.5, label=f'{A_LAB} has the larger flow'),
                     Line2D([0], [0], color=COL['seen'], lw=2.5, label=f'{B_LAB} has the larger flow'),
                     Line2D([0], [0], color='0.3', lw=2, ls=(0, (2, 1.5)), label='opposite directions, both conditions |z| > 1.96')],
-           loc='center', bbox_to_anchor=(0.3, BOT / 2 / FH), ncol=3, fontsize=10, frameon=False,
+           loc='center', bbox_to_anchor=(0.3, BOT / 2 / FH), ncol=3 if ncol > 3 else 1, fontsize=10 if ncol > 3 else 8, frameon=False,
            title='Arrow direction from', title_fontsize=10)
 cax = fig.add_axes([0.66, (BOT / 2 - 0.05) / FH, 0.22, 0.12 / FH])
 cb = fig.colorbar(plt.cm.ScalarMappable(norm=anorm, cmap=acmap), cax=cax, orientation='horizontal')
