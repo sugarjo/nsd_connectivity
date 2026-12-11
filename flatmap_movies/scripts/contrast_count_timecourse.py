@@ -22,6 +22,7 @@ LABELS = next((a.split('=', 1)[1].split(',') for a in args if a.startswith('labe
               ['Recent', 'Old'] if RO else ['New', 'Seen before'])
 TITLE = next((a.split('=', 1)[1] for a in args if a.startswith('title=')), None)
 COL = {'new': '#01665e', 'seen': '#b35806'}
+if RO: COL = {'new': '#b8251a', 'seen': '#d9a10a'}   # Within day red, Between days gold (as in the movies)
 plt.rcParams['svg.fonttype'] = 'none'
 
 d = pd.read_csv(f); d = d[d.sel]
