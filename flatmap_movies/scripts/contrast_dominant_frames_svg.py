@@ -107,7 +107,12 @@ for i, t0 in enumerate(FRAMES):
             continue
         ax.plot(*xy, marker='o', ms=2.3 * K, mfc='k', mec='w', mew=0.4 * K, zorder=6)
         # print size: put crowded neighbours' labels beside the node instead of above
-        side = {'paraIC': 'right', 'TP': 'left', 'IPS': 'left', 'ANG': 'right', 'pSMG': 'right'}.get(ABBR[r]) if SMALL else None
+        side = {'paraIC': 'right', 'TP': 'left', 'IPS': 'left', 'ANG': 'right', 'pSMG': 'right', 'aSMG': 'left', 'aIC': 'below',
+                'aOP': 'right', 'pIC': 'left', 'TPOJ': 'left', 'TE1': 'left', 'VLPFC': 'right'}.get(ABBR[r]) if SMALL else None
+        if side == 'below':
+            ax.text(xy[0], xy[1] - 4, ABBR[r], ha='center', va='top', fontsize=fs(5.5, 4),
+                    zorder=7, path_effects=[pe.withStroke(linewidth=1.6 * max(K, 0.6), foreground='w')])
+            continue
         if side:
             ax.text(xy[0] + (-4 if side == 'right' else 4), xy[1], ABBR[r], ha=side, va='center', fontsize=fs(5.5, 4),
                     zorder=7, path_effects=[pe.withStroke(linewidth=1.6 * max(K, 0.6), foreground='w')])
