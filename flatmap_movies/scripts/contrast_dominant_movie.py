@@ -46,6 +46,10 @@ Z, TMAX, NMAX = 1.959964, 6.0, 6.0
 F.place_subcortical((185, -150), (135, -150))
 SUB_BOX = (110, -168, 100, 36)
 COL = {'new': '#01665e', 'seen': '#b35806'}
+if RO:   # Within day (Recent) vs Between days (Old): both 'seen before', so two hues either side of its orange
+    COL = {'new': '#b8251a', 'seen': '#d9a10a'}
+_c = next((a.split('=', 1)[1].split(',') for a in sys.argv[4:] if a.startswith('colors=')), None)
+if _c: COL = {'new': _c[0], 'seen': _c[1]}
 
 con = pd.read_csv(T / f'{PFX}_{CTAG}_selected_cells.csv')   # t = contrast spline z
 reg = pd.read_csv(T / f'{PFX}_{CTAG}_region_netflow_stats.csv')
