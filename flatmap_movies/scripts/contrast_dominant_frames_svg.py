@@ -97,13 +97,12 @@ for i, t0 in enumerate(FRAMES):
                                         zorder=0, rasterized=True))
     ax.add_collection(mc.LineCollection(F.XY[b[~rb]], colors='w', linewidths=0.2 * K, alpha=.6, zorder=1, rasterized=True))
     ax.add_collection(mc.LineCollection(F.XY[b[rb]], colors='0.45', linewidths=0.4 * K, zorder=1, rasterized=True))
-    if not (USED_LABELS and SMALL and not ({x for q in dd.ROIs for x in pairs[q]} & set(F.SUBCORT))):
-        ax.add_patch(FancyBboxPatch(SUB_BOX[:2], SUB_BOX[2], SUB_BOX[3], boxstyle='round,pad=2', fc='0.97', ec='0.5',
-                                    lw=0.6 * K, ls='--', zorder=1))
+    ax.add_patch(FancyBboxPatch(SUB_BOX[:2], SUB_BOX[2], SUB_BOX[3], boxstyle='round,pad=2', fc='0.97', ec='0.5',
+                                lw=0.6 * K, ls='--', zorder=1))
     used = {x for q in dd.ROIs for x in pairs[q]}
     for r, xy in F.NODE.items():
-        if r in F.SUBCORT and not (USED_LABELS and SMALL and r not in used):
-            ax.plot(*xy, marker='s', ms=10 * K, mfc=rc[r], mec='0.3', mew=0.7 * K, zorder=3)
+        if r in F.SUBCORT:   # always drawn; grey without label when it has no arrow (used_labels)
+            ax.plot(*xy, marker='s', ms=10 * K, mfc=rc[r] if not (USED_LABELS and r not in used) else (.92, .92, .92), mec='0.3', mew=0.7 * K, zorder=3)
         if USED_LABELS and r not in used:
             continue
         ax.plot(*xy, marker='o', ms=2.3 * K, mfc='k', mec='w', mew=0.4 * K, zorder=6)
