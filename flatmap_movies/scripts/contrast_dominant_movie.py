@@ -10,6 +10,9 @@ Region colour: |contrast| region spline z (independence), sequential purple.
 
 Spline z: New = predicted_gc / SE (SE from pointwise CI half-width / 1.96); seen before = familiar_spline.csv est/se.
 
+Pairwise mode: add pair=New,Recent (or New,Old) cells=<movies/pairwise_contrast_cells_<band>.csv> bonf3 fdranova
+(selection from pairwise_contrast_count.py; colours New teal, Recent red, Old gold).
+
 usage: FLATMAP_G2R=<mapping.csv> python contrast_dominant_movie.py <data_dir> <tables_dir> <out.mp4> [new_vs_seen|recent_vs_old] [band label] [labels=A,B]
 """
 import sys, subprocess, tempfile, shutil
@@ -51,8 +54,29 @@ if RO:   # Within day (Recent) vs Between days (Old): both 'seen before', so two
 _c = next((a.split('=', 1)[1].split(',') for a in sys.argv[4:] if a.startswith('colors=')), None)
 if _c: COL = {'new': _c[0], 'seen': _c[1]}
 
-con = pd.read_csv(T / f'{PFX}_{CTAG}_selected_cells.csv')   # t = contrast spline z
-reg = pd.read_csv(T / f'{PFX}_{CTAG}_region_netflow_stats.csv')
+# pair=A,B with cells=<pairwise_contrast_cells_<band>.csv> (from pairwise_contrast_count.py): pairwise contrast A - B
+PAIR = next((x.split('=', 1)[1].split(',') for x in sys.argv[4:] if x.startswith('pair=')), None)
+if PAIR:
+    from make_movie_helpers import drop_short_region_runs, trim_region_edge_peaks
+    CELLS = next(x.split('=', 1)[1] for x in sys.argv[4:] if x.startswith('cells='))
+    A_LAB, B_LAB = LABELS or PAIR
+    TITLE = f'{A_LAB} \u2212 {B_LAB}'
+    _pc = {'New': '#01665e', 'Recent': '#b8251a', 'Old': '#d9a10a'}
+    COL = {'new': _pc[PAIR[0]], 'seen': _pc[PAIR[1]]}
+    if _c: COL = {'new': _c[0], 'seen': _c[1]}
+    con = pd.read_csv(CELLS)
+    con = con[con.contrast == f'{PAIR[0]} - {PAIR[1]}'].rename(columns={'Estimate': 'est', 'SE': 'spline_se'})
+    con = con.drop(columns=['dom', 'dom_z'], errors='ignore').assign(t=lambda x: x.est / x.spline_se)
+    x = con[['ROIs', 'Time', 'est', 'spline_se']].copy()
+    x['A'] = x.ROIs.map(lambda q: split_pair(q)[0]); x['B'] = x.ROIs.map(lambda q: split_pair(q)[1])
+    lg = pd.concat([x.assign(region=x.A, fe=x.est), x.assign(region=x.B, fe=-x.est)]).assign(v=lambda d: d.spline_se ** 2)
+    nt = lg.groupby(['region', 'Time']).agg(m=('fe', 'mean'), vs=('v', 'sum'), n=('fe', 'count')).reset_index()
+    nt['t'] = nt.m / (np.sqrt(nt.vs) / nt.n)
+    reg = drop_short_region_runs(nt[['region', 'Time', 't', 'n']])
+    reg = trim_region_edge_peaks(reg, ('region',), 0.0, 1.0)
+else:
+    con = pd.read_csv(T / f'{PFX}_{CTAG}_selected_cells.csv')   # t = contrast spline z
+    reg = pd.read_csv(T / f'{PFX}_{CTAG}_region_netflow_stats.csv')
 # only_pairs=<csv with a ROIs column>: keep only those connections (e.g. the pooled movie's), region colours recomputed
 ONLY = next((x.split('=', 1)[1] for x in sys.argv[6:] if x.startswith('only_pairs=')), None)
 if ONLY:
@@ -71,7 +95,9 @@ def stage_z(stage):
     return (x.predicted_gc / ((x.upper_ci - x.lower_ci) / (2 * Z))).set_axis(pd.MultiIndex.from_frame(x[['ROIs', 'Time']]))
 
 
-if RO:
+if PAIR:
+    zn, zf = stage_z(PAIR[0]), stage_z(PAIR[1])
+elif RO:
     zn, zf = stage_z('Recent'), stage_z('Old')
 else:
     zn = stage_z('New')
@@ -83,7 +109,11 @@ con['dom'] = np.where(con.z_new.abs() >= con.z_seen.abs(), 'new', 'seen')
 con['dom_z'] = np.where(con.dom == 'new', con.z_new, con.z_seen)
 # dotted only when both conditions are significant on their own (|z| > 1.96) and flow in opposite directions
 con['flip'] = (np.sign(con.z_new) != np.sign(con.z_seen)) & (con.z_new.abs() > Z) & (con.z_seen.abs() > Z)
-con.to_csv(T / (('contrast_dominant_recent_minus_old' if RO else 'contrast_dominant_new_minus_seen') + (f'_bonf{BONF}' if BONF > 1 else '') + ('_fdranova' if FDR_ANOVA else '') + ('_onlypooled' if ONLY else '') + '_cells.csv'), index=False)
+if PAIR:
+    cells_out = T / f'contrast_dominant_{PAIR[0].lower()}_minus_{PAIR[1].lower()}_bonf3_fdranova_cells.csv'
+else:
+    cells_out = T / (('contrast_dominant_recent_minus_old' if RO else 'contrast_dominant_new_minus_seen') + (f'_bonf{BONF}' if BONF > 1 else '') + ('_fdranova' if FDR_ANOVA else '') + ('_onlypooled' if ONLY else '') + '_cells.csv')
+con.to_csv(cells_out, index=False)
 print(f"arrows {len(con)}: {A_LAB} dominant {int((con.dom == 'new').sum())}, {B_LAB} dominant "
       f"{int((con.dom == 'seen').sum())}, direction flipped between conditions {int(con.flip.sum())}")
 
@@ -123,7 +153,7 @@ cb = fig.colorbar(plt.cm.ScalarMappable(norm=anorm, cmap=acmap), cax=cax, orient
 cb.set_label('Region |difference| (spline z)', fontsize=10); cb.ax.tick_params(labelsize=8)
 cb.ax.xaxis.set_label_position('top')
 fig.text(0.5, 0.02, f'Arrows: {TITLE} spline contrast' + (f' (p \u00d7 {BONF}, Bonferroni across contrasts' + (', FDR anova p < .05' if FDR_ANOVA else '') + ')' if BONF > 1 else (' (FDR anova p < .05)' if FDR_ANOVA else '')) + f'; width = |difference| (spline z, capped at 6); direction and '
-         'colour from the condition with the larger |spline z|.\n' + ('' if RO else 'Seen before = (Old + Recent)/2. ') + 'Region colour: size of the '
+         'colour from the condition with the larger |spline z|.\n' + ('' if (RO or PAIR) else 'Seen before = (Old + Recent)/2. ') + 'Region colour: size of the '
          'region’s difference over its arrowed connections (independence). Grey = no arrows.' + ('\nOnly connections shown in the pooled (all conditions) movie.' if ONLY else ''),
          ha='center', fontsize=8.5, color='0.3')
 tax = fig.add_axes([0.05, 0.108, 0.45, 0.012])
