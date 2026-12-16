@@ -6,6 +6,8 @@ Rows are shared across panels, ordered by the contrast panel: regions whose peak
 is positive (more output / less input for New) first, then negative, each by peak time; regions with
 no contrast data last, ordered by their peak in the New / seen-before panels.
 
+Pairwise: add pair=New,Recent or pair=New,Old (with spline_indep bonf3 fdranova) after running pairwise_region_tables.py.
+
 usage: python region_timeline_3panel.py <tables_dir> <out.png> [new_vs_seen|recent_vs_old] [raw|spline|spline_indep] [contrast_only] [order_from=raw|spline|spline_indep] [title=...] [labels=A,B]
   contrast_only: leave out regions without a significant contrast
 """
@@ -36,8 +38,15 @@ LABEL = {'S1_S2': 'S1',   # nsd_connectivity dataset (display rename)
          'Temporo_Parieto_Occipital Junction': 'Temporo-parieto-occipital junction'}
 tags = ([('recent', 'Recent'), ('old', 'Old'), ('recent_minus_old', 'Recent − Old')] if RO else
         [('new', 'New'), ('familiar', 'Seen before  (Old + Recent)/2'), ('new_minus_familiar', 'New − seen before')])
-A, B, C = [t for t, _ in tags]
 WHO = 'Recent' if RO else 'New'
+# pair=New,Recent | New,Old: tables from pairwise_region_tables.py (pairwise_spline_indep_bonf3_fdranova_*)
+PAIR = next((x.split('=', 1)[1].split(',') for x in sys.argv[3:] if x.startswith('pair=')), None)
+if PAIR:
+    PFX = 'pairwise_spline_indep_bonf3_fdranova'
+    tags = [(PAIR[0].lower(), PAIR[0]), (PAIR[1].lower(), PAIR[1]),
+            (f'{PAIR[0].lower()}_minus_{PAIR[1].lower()}', f'{PAIR[0]} \u2212 {PAIR[1]}')]
+    WHO = PAIR[0]
+A, B, C = [t for t, _ in tags]
 LABELS = next((x.split('=', 1)[1].split(',') for x in sys.argv[3:] if x.startswith('labels=')), None)
 if LABELS:   # custom condition names, e.g. labels=Within day,Between days
     tags = [(tags[0][0], LABELS[0]), (tags[1][0], LABELS[1]), (tags[2][0], f'{LABELS[0]} \u2212 {LABELS[1]}')]
@@ -153,7 +162,7 @@ for lab, a, b in zip(grp_lab, starts, ends):
     if b > a:
         axs[2].text(1.02, 1 - (a + b) / 2 / len(order), lab, transform=axs[2].transAxes, va='center', fontsize=8,
                     color='0.25', fontweight='bold')
-fig.text(0.02, 1 - 0.3 / H, TITLE or ('Net sender / receiver over time: ' + ('recent vs old images' if RO else 'new vs seen-before images')),
+fig.text(0.02, 1 - 0.3 / H, TITLE or ('Net sender / receiver over time: ' + (f'{PAIR[0].lower()} vs {PAIR[1].lower()} images' if PAIR else 'recent vs old images' if RO else 'new vs seen-before images')),
          fontsize=13, va='center')
 cax = fig.add_axes([0.62, 1 - 0.5 / H, 0.18, 0.09 / H])
 cb = fig.colorbar(pcm, cax=cax, orientation='horizontal')

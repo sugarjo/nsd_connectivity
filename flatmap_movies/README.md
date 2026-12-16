@@ -264,3 +264,5 @@ and ignore `R1`/`R2`.
 **Alpha Within day vs Between days at 188, 438, 844 ms:** `Alpha/movies/gc_within_minus_between_days_frames3_alpha_bonf3_fdranova[_127mm].svg`/`.png` (10, 2, 3 connections).
 
 **Alpha Within day vs Between days windows:** `Alpha/movies/gc_within_minus_between_days_windows_alpha_bonf3_fdranova[_127mm].svg`/`.png`: 156–281, 406–500, 781–906 ms (12, 6, 9 connections), each connection drawn at its within-window peak.
+
+**New vs Recent and New vs Old region plots:** `{,Theta/,Alpha/}movies/region_timeline_new_vs_{recent,old}_<band>_bonf3_fdranova.svg`/`.png`/`.csv`: New | Recent (or Old) | difference, region × time, spline z with independent SEs, only regions with a significant contrast, rows ordered by the contrast panel. Tables from `scripts/pairwise_region_tables.py` (condition panels: stage spline band excludes 0, sign rule, minimum run Delta 4 / Theta 2 / Alpha 1, edge rule; contrast panels: the pairwise contrast cells), plotted with `region_timeline_3panel.py … spline_indep bonf3 fdranova contrast_only pair=New,Recent|New,Old`. Regions: New − Recent Delta 27, Theta 25, Alpha 20; New − Old Delta 29, Theta 29, Alpha 21.
