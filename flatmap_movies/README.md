@@ -260,3 +260,5 @@ and ignore `R1`/`R2`.
 **Delta Within day vs Between days at 281, 438, 750 ms:** `movies/gc_within_minus_between_days_frames3_delta_bonf3_fdranova[_127mm].svg`/`.png` (6, 9, 5 connections; print version with `width_mm=127.5 used_labels`).
 
 **Theta Within day vs Between days at 281, 438, 750 ms:** `Theta/movies/gc_within_minus_between_days_frames3_theta_bonf3_fdranova[_127mm].svg`/`.png` (10, 7, 4 connections).
+
+**Alpha Within day vs Between days at 188, 438, 844 ms:** `Alpha/movies/gc_within_minus_between_days_frames3_alpha_bonf3_fdranova[_127mm].svg`/`.png` (10, 2, 3 connections).
