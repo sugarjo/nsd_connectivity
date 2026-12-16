@@ -262,3 +262,5 @@ and ignore `R1`/`R2`.
 **Theta Within day vs Between days at 281, 438, 750 ms:** `Theta/movies/gc_within_minus_between_days_frames3_theta_bonf3_fdranova[_127mm].svg`/`.png` (10, 7, 4 connections).
 
 **Alpha Within day vs Between days at 188, 438, 844 ms:** `Alpha/movies/gc_within_minus_between_days_frames3_alpha_bonf3_fdranova[_127mm].svg`/`.png` (10, 2, 3 connections).
+
+**Alpha Within day vs Between days windows:** `Alpha/movies/gc_within_minus_between_days_windows_alpha_bonf3_fdranova[_127mm].svg`/`.png`: 156–281, 406–500, 781–906 ms (12, 6, 9 connections), each connection drawn at its within-window peak.
