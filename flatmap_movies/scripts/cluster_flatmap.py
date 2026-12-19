@@ -38,7 +38,8 @@ def node(x):   # csv holds the original ROI name (src/dst) - map through split_p
     return x
 pk = 'cluster_peak_ms' if 'cluster_peak_ms' in U else None
 clusters = sorted(U.cluster.unique())
-cpk = {c: (U[U.cluster == c][pk].iloc[0] if pk else U[U.cluster == c].peak_ms.median()) for c in clusters}
+cpk = {c: (f"{U[U.cluster == c][pk].iloc[0]:.0f} ms" if pk else U[U.cluster == c].cluster_peak.iloc[0] if 'cluster_peak' in U
+           else f"{U[U.cluster == c].peak_ms.median():.0f} ms") for c in clusters}
 
 face_reg = F.vreg[F.FACES_CTX[:, 0]]
 e = np.vstack([F.FACES_CTX[:, [0, 1]], F.FACES_CTX[:, [1, 2]], F.FACES_CTX[:, [2, 0]]])
@@ -89,7 +90,7 @@ for i, c in enumerate(panels):
         ax.set_title('All clusters', fontsize=12, fontweight='bold', loc='left', pad=2)
     else:
         nn, ns = int((dd.cond == 'new').sum()), int((dd.cond == 'seen').sum())
-        ax.set_title(f'C{c} (peak ~{cpk[c]:.0f} ms)', fontsize=12, fontweight='bold', loc='left', pad=2, color=CC(c - 1))
+        ax.set_title(f'C{c} (peak {cpk[c]})' if 'cluster_peak' in U else f'C{c} (peak ~{cpk[c]})', fontsize=12, fontweight='bold', loc='left', pad=2, color=CC(c - 1))
         ax.text(1.0, 1.0, f'{len(dd)} {U.unit.iloc[0]}: {LAB[0]} {nn}, {LAB[1]} {ns}', transform=ax.transAxes, ha='right', va='bottom', fontsize=7.5, color='0.3')
     if c is None:
         ax.text(1.0, 1.0, f'{len(dd)} {U.unit.iloc[0]}', transform=ax.transAxes, ha='right', va='bottom', fontsize=8, color='0.3')
