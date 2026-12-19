@@ -30,11 +30,17 @@ RO = 'recent_vs_old' in args
 K_FIX = next((int(a[2:]) for a in args if a.startswith('k=')), None)
 KMAX = next((int(a[5:]) for a in args if a.startswith('kmax=')), 8)
 MINSIZE = next((int(a[8:]) for a in args if a.startswith('minsize=')), 3)
+# orient=dom: each connection written in the direction of the dominant flow at its strongest significant cell, so that
+# + = New (Within day) has the larger flow, - = Seen before (Between days) has the larger flow; condition kept in the feature
+DOM = 'orient=dom' in args
 LAB = {'new': 'Within day', 'seen': 'Between days'} if RO else {'new': 'New', 'seen': 'Seen before'}
 COL = {'new': '#b8251a', 'seen': '#d9a10a'} if RO else {'new': '#01665e', 'seen': '#b35806'}
 TITLE = ('Within day vs Between days' if RO else 'New vs seen before') + f' \u2014 {BAND}'
 SHORT = {'S1_S2': 'S1'}
 plt.rcParams['svg.fonttype'] = 'none'
+CMAP = (matplotlib.colors.LinearSegmentedColormap.from_list('cond', [COL['seen'], '#f7f7f7', COL['new']]) if DOM else 'RdBu_r')
+ZLAB = (f'contrast z in the dominant direction (+ = {LAB["new"]} larger flow, \u2212 = {LAB["seen"]})' if DOM else None)
+ORI = (f'oriented by the dominant flow at the strongest significant cell (+ = {LAB["new"]} stronger)' if DOM else None)
 times = np.round(np.arange(33) * 0.03125, 5)
 
 d = pd.read_csv(cells)
@@ -53,7 +59,7 @@ F = f.pivot(index='ROIs', columns='Time', values='zf').reindex(columns=times)
 rows = []
 for r, g in d.groupby('ROIs'):
     k = g.z.abs().idxmax()
-    sgn = np.sign(g.loc[k, 'z'])
+    sgn = np.sign(g.loc[k, 'dom_z']) if DOM else np.sign(g.loc[k, 'z'])
     a, b = r.split('-')
     s, t = (a, b) if g.loc[k, 'dom_z'] > 0 else (b, a)
     nwin = 1 + int((np.diff(np.sort(g.Time.values)) > 0.032).sum())
@@ -61,6 +67,9 @@ for r, g in d.groupby('ROIs'):
                      peak_ms=g.loc[k, 'Time'] * 1000, peak_z=abs(g.loc[k, 'z']), n_windows=nwin, n_sig=len(g),
                      sign=sgn, sigt=set(g.Time.round(5)), vec=F.loc[r].values * sgn))
 U = pd.DataFrame(rows)
+if DOM:   # check: + at the peak <=> New (Within day) stronger
+    pz = [v[np.searchsorted(times, round(p / 1000, 5))] for v, p in zip(U.vec, U.peak_ms)]
+    print('orientation check: peak sign agrees with dominant condition in', int(sum((z > 0) == (c == 'new') for z, c in zip(pz, U.cond))), 'of', len(U))
 # check: full time course reproduces the selected cells
 chk = np.nanmax([abs(abs(F.loc[r, round(t, 5)]) - abs(z)) for r, t, z in zip(d.ROIs, d.Time, d.z)])
 X = np.vstack(U.vec.values)
@@ -70,7 +79,17 @@ sil = {k: silhouette_score(Dsq, fcluster(Z, k, 'maxclust'), metric='precomputed'
 ok = {k: v for k, v in sil.items() if np.bincount(fcluster(Z, k, 'maxclust'))[1:].min() >= MINSIZE}
 K = K_FIX or (max(ok, key=ok.get) if ok else max(sil, key=sil.get))
 cl = fcluster(Z, K, 'maxclust')
-mean_pk = {c: times[np.argmax(X[cl == c].mean(0))] for c in set(cl)}
+rng = np.random.default_rng(1)
+NPERM = next((int(a[6:]) for a in args if a.startswith('nperm=')), 500)
+def best_sil(Xn):
+    Dn = pdist(Xn, 'correlation'); Zn = linkage(Dn, 'average'); Dq = squareform(Dn); o = []
+    for kk in range(2, min(KMAX, len(Xn) - 1) + 1):
+        c = fcluster(Zn, kk, 'maxclust')
+        if len(set(c)) > 1 and np.bincount(c)[1:].min() >= MINSIZE: o.append(silhouette_score(Dq, c, metric='precomputed'))
+    return max(o) if o else np.nan
+null = np.array([best_sil(np.array([np.roll(x, rng.integers(X.shape[1])) for x in X])) for _ in range(NPERM)])
+P = (np.sum(null >= sil[K]) + 1) / (np.sum(~np.isnan(null)) + 1)
+mean_pk = {c: times[np.argmax(np.abs(X[cl == c].mean(0)))] for c in set(cl)}
 ren = {c: i + 1 for i, c in enumerate(sorted(mean_pk, key=mean_pk.get))}
 U['cluster'] = [ren[c] for c in cl]
 U['cluster_peak_ms'] = [mean_pk[c] * 1000 for c in cl]
@@ -84,7 +103,7 @@ b0, h0 = 0.9 / H, 1 - 1.75 / H
 leaves = list(U.assign(i=range(n)).sort_values(['cluster', 'peak_ms']).i)
 axh = fig.add_axes([0.12, b0, 0.5, h0])
 M = X[leaves]
-im = axh.pcolormesh(np.r_[ms - 15.625, ms[-1] + 15.625], np.arange(n + 1), M, cmap='RdBu_r', vmin=-6, vmax=6,
+im = axh.pcolormesh(np.r_[ms - 15.625, ms[-1] + 15.625], np.arange(n + 1), M, cmap=CMAP, vmin=-6, vmax=6,
                     edgecolors='white', linewidth=0.3)
 for y, i in enumerate(leaves):   # significant cells
     st = sorted(U.sigt.iloc[i])
@@ -107,7 +126,7 @@ for y in range(1, n):
         axh.axhline(y, color='0.2', lw=0.8)
 for s_ in ['top', 'right']: axh.spines[s_].set_visible(False)
 cb = fig.colorbar(im, cax=fig.add_axes([0.74, b0 + 0.02, 0.15, 0.1 / H]), orientation='horizontal', extend='both')
-cb.set_label('contrast z (+ = same sign as at the significant peak)', fontsize=6.5); cb.ax.tick_params(labelsize=6)
+cb.set_label(ZLAB or 'contrast z (+ = same sign as at the significant peak)', fontsize=6.5); cb.ax.tick_params(labelsize=6)
 cb.ax.xaxis.set_label_position('top')
 axp = fig.add_axes([0.74, b0 + h0 * 0.38, 0.24, h0 * 0.57])
 axp.axhline(0, color='0.6', lw=0.6)
@@ -118,23 +137,23 @@ for c in sorted(U.cluster.unique()):
     axp.fill_between(ms, mu - se, mu + se, color=CC(c - 1), alpha=0.2, lw=0)
     axp.plot(ms, mu, color=CC(c - 1), lw=1.8,
              label=f'C{c} (peak ~{mean_pk[[k for k, v in ren.items() if v == c][0]] * 1000:.0f} ms): {m.sum()} connections; {LAB["new"]} {nn}, {LAB["seen"]} {ns}')
-axp.set_xlim(0, 1000); axp.set_xlabel('Time (ms)', fontsize=7); axp.set_ylabel('mean oriented contrast z (\u00b1 SE)', fontsize=7)
+axp.set_xlim(0, 1000); axp.set_xlabel('Time (ms)', fontsize=7); axp.set_ylabel('mean contrast z, + = ' + LAB['new'] + ' (\u00b1 SE)' if DOM else 'mean oriented contrast z (\u00b1 SE)', fontsize=7)
 axp.tick_params(labelsize=6)
 for s_ in ['top', 'right']: axp.spines[s_].set_visible(False)
 axp.legend(frameon=False, fontsize=6, loc='upper left', bbox_to_anchor=(0, -0.22))
 fig.text(0.01, 1 - 0.35 / H, f'{TITLE}: clustering of significant connections by whole time course (k = {K})', fontsize=11)
-fig.text(0.01, 1 - 0.6 / H, 'silhouette: ' + ', '.join(f'k={k} {v:.2f}' + ('' if k in ok else '*') for k, v in sil.items()) + f'   (* a cluster with < {MINSIZE} connections)', fontsize=7, color='0.35')
+fig.text(0.01, 1 - 0.6 / H, 'silhouette: ' + ', '.join(f'k={k} {v:.2f}' + ('' if k in ok else '*') for k, v in sil.items()) + f'   (* a cluster with < {MINSIZE} connections);  null (circular shifts): median {np.nanmedian(null):.2f}, 95% {np.nanpercentile(null, 95):.2f}, p = {P:.3f}', fontsize=7, color='0.35')
 fig.legend(handles=[Patch(color=COL['new'], label=f'stronger for {LAB["new"]}'),
                     Patch(color=COL['seen'], label=f'stronger for {LAB["seen"]}'),
                     Line2D([], [], ls='', marker='o', ms=2, color='k', label='significant')],
            loc='upper right', bbox_to_anchor=(0.99, 1 - 0.1 / H), fontsize=7, frameon=False, title='label colour (at the peak)', title_fontsize=7, ncol=3)
 fig.text(0.01, 0.12 / H, 'Rows ordered by cluster, then peak time; label = direction and stronger condition at the strongest significant cell. Feature = full contrast spline z, 0\u20131 s, '
-         'signed so that the significant peak is positive;\n1 \u2212 correlation distance, average linkage; '
+         + (ORI if DOM else 'signed so that the significant peak is positive') + ';\n1 \u2212 correlation distance, average linkage; '
          f'k by silhouette (clusters \u2265 {MINSIZE} connections). Descriptive only (connections were selected as significant).', fontsize=6, color='0.4')
 for e in ('svg', 'png'):
     fig.savefig(outp.with_suffix('.' + e))
 U.drop(columns=['vec', 'sigt']).assign(band=BAND).sort_values(['cluster', 'peak_ms']).to_csv(outp.with_suffix('.csv'), index=False)
-print(f'{TITLE}: {n} connections, k={K}, max |z| mismatch vs cells {chk:.2g}, silhouette', {k: round(v, 2) for k, v in sil.items()}, 'eligible', sorted(ok))
+print(f'{TITLE}: {n} connections, k={K}, max |z| mismatch vs cells {chk:.2g}, sil {sil[K]:.2f} null 95% {np.nanpercentile(null, 95):.2f} p={P:.3f}; silhouette', {k: round(v, 2) for k, v in sil.items()}, 'eligible', sorted(ok))
 for c in sorted(U.cluster.unique()):
     x = U[U.cluster == c].sort_values('peak_ms')
     print(f'  C{c} (mean peak {x.cluster_peak_ms.iloc[0]:.0f} ms): n={len(x)}, {LAB["new"]} {int((x.cond == "new").sum())}, '

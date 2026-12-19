@@ -27,6 +27,9 @@ RO = 'recent_vs_old' in args
 K_FIX = next((int(a[2:]) for a in args if a.startswith('k=')), None)
 KMAX = next((int(a[5:]) for a in args if a.startswith('kmax=')), 10)
 MINSIZE = next((int(a[8:]) for a in args if a.startswith('minsize=')), 3)
+# orient=dom: each connection written in the direction of the dominant flow at its strongest significant cell, so that
+# + = New (Within day) has the larger flow, - = Seen before (Between days) has the larger flow; condition kept in the feature
+DOM = 'orient=dom' in args
 NPERM = next((int(a[6:]) for a in args if a.startswith('nperm=')), 500)
 BANDS = [('Delta', Path('nsd_connectivity/tables'), ROOT / 'nsd_std'),
          ('Theta', Path('nsd_connectivity/Theta/tables'), ROOT / 'std_Theta'),
@@ -36,6 +39,9 @@ COL = {'new': '#b8251a', 'seen': '#d9a10a'} if RO else {'new': '#01665e', 'seen'
 TITLE = 'Within day vs Between days' if RO else 'New vs seen before'
 SHORT = {'S1_S2': 'S1'}
 plt.rcParams['svg.fonttype'] = 'none'
+CMAP = (matplotlib.colors.LinearSegmentedColormap.from_list('cond', [COL['seen'], '#f7f7f7', COL['new']]) if DOM else 'RdBu_r')
+ZLAB = (f'contrast z in the dominant direction (+ = {LAB["new"]} larger flow, \u2212 = {LAB["seen"]})' if DOM else None)
+ORI = (f'oriented by the dominant flow at the strongest significant cell (+ = {LAB["new"]} stronger)' if DOM else None)
 times = np.round(np.arange(33) * 0.03125, 5); NT = len(times)
 
 cells, fulls = [], {}
@@ -63,7 +69,7 @@ C = pd.concat(cells); C['Time'] = C.Time.round(5)
 rows = []
 for r, g in C.groupby('ROIs'):
     g = g.reset_index(drop=True); k = g.z.abs().idxmax()
-    sgn = np.sign(g.loc[k, 'z'])
+    sgn = np.sign(g.loc[k, 'dom_z']) if DOM else np.sign(g.loc[k, 'z'])
     a, b_ = r.split('-')
     s, t = (a, b_) if g.loc[k, 'dom_z'] > 0 else (b_, a)
     vec = np.concatenate([fulls[b].loc[r].values for b, _, _ in BANDS]) * sgn
@@ -72,6 +78,10 @@ for r, g in C.groupby('ROIs'):
                      peak_band=g.loc[k, 'band'], peak_ms=g.loc[k, 'Time'] * 1000, peak_z=abs(g.loc[k, 'z']),
                      bands=''.join(b[0] for b, _, _ in BANDS if sig[b]), n_windows=1, sig=sig, vec=vec))
 U = pd.DataFrame(rows)
+if DOM:
+    bi_ = {b: i for i, (b, _, _) in enumerate(BANDS)}
+    pz = [v[bi_[b] * NT + int(round(p / 31.25))] for v, b, p in zip(U.vec, U.peak_band, U.peak_ms)]
+    print('orientation check: peak sign agrees with dominant condition in', int(sum((z > 0) == (c == 'new') for z, c in zip(pz, U.cond))), 'of', len(U))
 X = np.vstack(U.vec.values)
 
 def best(X):
@@ -94,11 +104,11 @@ null = np.array(null); s0 = sil[K]; p = (np.sum(null >= s0) + 1) / (np.sum(~np.i
 
 # cluster order: by band and time of the largest mean value
 def pk_of(m):
-    j = int(np.argmax(m)); return j // NT, times[j % NT] * 1000
+    j = int(np.argmax(np.abs(m))); return j // NT, times[j % NT] * 1000
 mp = {c: pk_of(X[cl == c].mean(0)) for c in set(cl)}
 ren = {c: i + 1 for i, c in enumerate(sorted(mp, key=lambda c: mp[c]))}
 U['cluster'] = [ren[c] for c in cl]
-U['cluster_peak'] = [f'{BANDS[mp[c][0]][0]} ~{mp[c][1]:.0f} ms' for c in cl]
+U['cluster_peak'] = [f'{BANDS[mp[c][0]][0]} ~{mp[c][1]:.0f} ms' + ((', ' + (LAB['new'] if X[cl == c].mean(0)[mp[c][0] * NT + int(round(mp[c][1] / 31.25))] > 0 else LAB['seen'])) if DOM else '') for c in cl]
 CC = plt.get_cmap('tab10')
 
 # ---- figure ----
@@ -111,7 +121,7 @@ x0, wb, gap = 0.10, 0.17, 0.008
 for bi, (b, _, _) in enumerate(BANDS):
     ax = fig.add_axes([x0 + bi * (wb + gap), b0, wb, h0])
     M = X[leaves, bi * NT:(bi + 1) * NT]
-    im = ax.pcolormesh(np.r_[ms - 15.625, ms[-1] + 15.625], np.arange(n + 1), M, cmap='RdBu_r', vmin=-6, vmax=6)
+    im = ax.pcolormesh(np.r_[ms - 15.625, ms[-1] + 15.625], np.arange(n + 1), M, cmap=CMAP, vmin=-6, vmax=6)
     for y, i in enumerate(leaves):
         st = sorted(U.sig.iloc[i][b])
         if st: ax.scatter(np.array(st) * 1000, np.full(len(st), y + 0.5), s=1.6, c='k', lw=0)
@@ -143,7 +153,7 @@ for bi, (b, _, _) in enumerate(BANDS):
     ax.set_xlabel('Time (ms)', fontsize=6.5)
     for s_ in ['top', 'right']: ax.spines[s_].set_visible(False)
     if bi: ax.set_yticklabels([])
-    else: ax.set_ylabel('mean oriented z', fontsize=6.5)
+    else: ax.set_ylabel(f'mean z (+ = {LAB["new"]})' if DOM else 'mean oriented z', fontsize=6.5)
 lo = min(a.get_ylim()[0] for a in axes); hi = max(a.get_ylim()[1] for a in axes)
 for a in axes: a.set_ylim(lo, hi)
 leg = []
@@ -154,7 +164,7 @@ for c in sorted(U.cluster.unique()):
                       label=f'C{c} ({x.cluster_peak.iloc[0]}): {m.sum()} conn.; {LAB["new"]} {int((x.cond == "new").sum())}, {LAB["seen"]} {int((x.cond == "seen").sum())}; sig. in {bc}'))
 fig.legend(handles=leg, loc='upper left', bbox_to_anchor=(px0 - 0.01, b0 + h0 * 0.4), fontsize=6, frameon=False)
 cb = fig.colorbar(im, cax=fig.add_axes([px0, b0 + 0.01, 0.15, 0.1 / H]), orientation='horizontal', extend='both')
-cb.set_label('contrast z (+ = sign at the strongest significant cell)', fontsize=6.5); cb.ax.tick_params(labelsize=6)
+cb.set_label(ZLAB or 'contrast z (+ = sign at the strongest significant cell)', fontsize=6.5); cb.ax.tick_params(labelsize=6)
 cb.ax.xaxis.set_label_position('top')
 fig.text(0.01, 1 - 0.35 / H, f'{TITLE}: clustering of significant connections on Delta + Theta + Alpha time courses (k = {K})', fontsize=12)
 fig.text(0.01, 1 - 0.62 / H, 'silhouette: ' + ', '.join(f'k={k} {v:.2f}' + ('' if k in ok else '*') for k, v in sil.items())
@@ -162,7 +172,7 @@ fig.text(0.01, 1 - 0.62 / H, 'silhouette: ' + ', '.join(f'k={k} {v:.2f}' + ('' i
 fig.legend(handles=[Patch(color=COL['new'], label=f'{LAB["new"]} stronger'), Patch(color=COL['seen'], label=f'{LAB["seen"]} stronger'),
                     Line2D([], [], ls='', marker='o', ms=2, color='k', label='significant')],
            loc='upper right', bbox_to_anchor=(0.99, 1 - 0.1 / H), fontsize=7, frameon=False, ncol=3, title='label colour (at the strongest significant cell); [bands significant]', title_fontsize=7)
-fig.text(0.01, 0.15 / H, 'Feature = full contrast spline z, 0\u20131 s, in each band, joined; one sign per connection. 1 \u2212 correlation distance, average linkage; '
+fig.text(0.01, 0.15 / H, 'Feature = full contrast spline z, 0\u20131 s, in each band, joined; one sign per connection' + (f', {ORI}' if DOM else '') + '. 1 \u2212 correlation distance, average linkage; '
          f'k by silhouette (clusters \u2265 {MINSIZE}). Descriptive (connections were selected as significant).', fontsize=6, color='0.4')
 for e in ('svg', 'png'): fig.savefig(outp.with_suffix('.' + e))
 U.drop(columns=['vec', 'sig']).sort_values(['cluster', 'peak_band', 'peak_ms']).to_csv(outp.with_suffix('.csv'), index=False)
