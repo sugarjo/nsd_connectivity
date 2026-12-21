@@ -30,13 +30,18 @@ MINSIZE = next((int(a[8:]) for a in args if a.startswith('minsize=')), 3)
 # orient=dom: each connection written in the direction of the dominant flow at its strongest significant cell, so that
 # + = New (Within day) has the larger flow, - = Seen before (Between days) has the larger flow; condition kept in the feature
 DOM = 'orient=dom' in args
+# only=new|seen: connections with at least one significant window whose peak is dominated by that condition (a connection
+# with windows of both conditions enters both sets); reference cell = strongest such window peak (implies orient=dom)
+ONLY = next((a[5:] for a in args if a.startswith('only=')), None)
+DOM = DOM or ONLY is not None
 NPERM = next((int(a[6:]) for a in args if a.startswith('nperm=')), 500)
 BANDS = [('Delta', Path('nsd_connectivity/tables'), ROOT / 'nsd_std'),
          ('Theta', Path('nsd_connectivity/Theta/tables'), ROOT / 'std_Theta'),
          ('Alpha', Path('nsd_connectivity/Alpha/tables'), ROOT / 'std_Alpha')]
 LAB = {'new': 'Within day', 'seen': 'Between days'} if RO else {'new': 'New', 'seen': 'Seen before'}
 COL = {'new': '#b8251a', 'seen': '#d9a10a'} if RO else {'new': '#01665e', 'seen': '#b35806'}
-TITLE = 'Within day vs Between days' if RO else 'New vs seen before'
+TITLE = ('Within day vs Between days' if RO else 'New vs seen before')
+if ONLY: TITLE += f' \u2014 connections with {LAB[ONLY]}-dominant windows'
 SHORT = {'S1_S2': 'S1'}
 plt.rcParams['svg.fonttype'] = 'none'
 CMAP = (matplotlib.colors.LinearSegmentedColormap.from_list('cond', [COL['seen'], '#f7f7f7', COL['new']]) if DOM else 'RdBu_r')
@@ -69,6 +74,15 @@ C = pd.concat(cells); C['Time'] = C.Time.round(5)
 rows = []
 for r, g in C.groupby('ROIs'):
     g = g.reset_index(drop=True); k = g.z.abs().idxmax()
+    if ONLY:   # window peaks (per band), keep those dominated by ONLY
+        g = g.reset_index(drop=True)
+        gb = g.assign(_b=g.band if 'band' in g else '').sort_values(['_b', 'Time'])
+        run = (gb._b != gb._b.shift()) | (gb.Time.diff() > 0.032)
+        pk_ = gb.groupby(run.cumsum()).apply(lambda h: h.z.abs().idxmax(), include_groups=False).values
+        ref = [i for i in pk_ if g.loc[i, 'dom'] == ONLY]
+        if not ref:
+            continue
+        k = max(ref, key=lambda i: abs(g.loc[i, 'z']))
     sgn = np.sign(g.loc[k, 'dom_z']) if DOM else np.sign(g.loc[k, 'z'])
     a, b_ = r.split('-')
     s, t = (a, b_) if g.loc[k, 'dom_z'] > 0 else (b_, a)
@@ -166,8 +180,8 @@ fig.legend(handles=leg, loc='upper left', bbox_to_anchor=(px0 - 0.01, b0 + h0 * 
 cb = fig.colorbar(im, cax=fig.add_axes([px0, b0 + 0.01, 0.15, 0.1 / H]), orientation='horizontal', extend='both')
 cb.set_label(ZLAB or 'contrast z (+ = sign at the strongest significant cell)', fontsize=6.5); cb.ax.tick_params(labelsize=6)
 cb.ax.xaxis.set_label_position('top')
-fig.text(0.01, 1 - 0.35 / H, f'{TITLE}: clustering of significant connections on Delta + Theta + Alpha time courses (k = {K})', fontsize=12)
-fig.text(0.01, 1 - 0.62 / H, 'silhouette: ' + ', '.join(f'k={k} {v:.2f}' + ('' if k in ok else '*') for k, v in sil.items())
+fig.text(0.01, 1 - (0.5 if ONLY else 0.35) / H, (f'{TITLE}:\nclustering on Delta + Theta + Alpha time courses (k = {K})' if ONLY else f'{TITLE}: clustering of significant connections on Delta + Theta + Alpha time courses (k = {K})'), fontsize=12)
+fig.text(0.01, 1 - (0.85 if ONLY else 0.62) / H, 'silhouette: ' + ', '.join(f'k={k} {v:.2f}' + ('' if k in ok else '*') for k, v in sil.items())
          + f'  (* cluster < {MINSIZE});  null (independent circular shifts per band): median {np.nanmedian(null):.2f}, 95% {np.nanpercentile(null, 95):.2f}, p = {p:.3f}', fontsize=7, color='0.3')
 fig.legend(handles=[Patch(color=COL['new'], label=f'{LAB["new"]} stronger'), Patch(color=COL['seen'], label=f'{LAB["seen"]} stronger'),
                     Line2D([], [], ls='', marker='o', ms=2, color='k', label='significant')],
